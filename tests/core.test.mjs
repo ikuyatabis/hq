@@ -239,7 +239,7 @@ test('図表では明白な誤認の一律減点を廃止し、個別項目で�
 test('０点ボタンで満点を0に設定し、既存の入力イベントで得点なし添削に切り替える',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
-  assert.match(html,/<input id="maxScore"[^>]*><span>点満点<\/span><button type="button" class="secondary" id="zeroScore"[^>]*>０点<\/button>/);
+  assert.match(html,/<input id="maxScore"[^>]*><span>点満点<\/span><button type="button" class="secondary" id="zeroScore"[^>]*>０点に設定する<\/button>/);
   const handlers={},calls=[];
   const max={value:'40',validity:{badInput:false},addEventListener:(type,fn)=>{handlers[type]=fn},dispatchEvent:event=>{assert.equal(event.type,'input');assert.equal(event.bubbles,true);handlers.input();}};
   const button={addEventListener:(type,fn)=>{handlers[type]=fn}};
