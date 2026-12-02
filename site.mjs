@@ -101,6 +101,7 @@ function syncScoreMode(){
   el('rubricHeading').textContent=off?'添削方法を指定する':'採点方法を指定する';
 }
 el('maxScore').addEventListener('input',()=>{syncScoreMode();syncInvalidAnswerPenalty();syncSuggestedDeduction();if(validMaxScore(el('maxScore')))syncContentPenalties();});
+el('zeroScore').addEventListener('click',()=>{const max=el('maxScore');max.value='0';max.dispatchEvent(new Event('input',{bubbles:true}));});
 syncScoreMode();
 syncInvalidAnswerPenalty();
 syncSuggestedDeduction();

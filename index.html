@@ -210,6 +210,9 @@ select{
 }
 select:focus{outline:2px solid var(--teal);outline-offset:1px}
 .suffix,.word-fields{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#maxScore{min-width:0}
+#zeroScore{flex:0 0 auto;white-space:nowrap;min-height:42px;padding:6px 12px}
+#maxScore + span{flex-shrink:0;white-space:nowrap}
 .word-fields{margin-top:12px}
 .word-fields label{font-size:.84rem;color:var(--sub)}
 .field textarea{min-height:110px}
@@ -264,7 +267,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
   .condition .remove{width:30px}
 }
   </style>
-  <script type="module" src="./site.mjs?v=20261128-launch1"></script>
+  <script type="module" src="./site.mjs?v=20261203-zero1"></script>
 </head>
 <body>
   <div class="page">
@@ -336,7 +339,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
               </select>
             </div>
             <div class="field" style="align-self:end"><label for="maxScore" class="visually-hidden">今回の満点</label>
-              <div class="suffix"><input id="maxScore" type="number" min="0" max="1000" step="5" value="40" aria-describedby="maxScoreHint"><span>点満点</span></div>
+              <div class="suffix"><input id="maxScore" type="number" min="0" max="1000" step="5" value="40" aria-describedby="maxScoreHint"><span>点満点</span><button type="button" class="secondary" id="zeroScore" aria-label="満点を0点に設定（得点なし添削）">0点</button></div>
             </div>
             <p class="micro" id="maxScoreHint" style="grid-column:1/-1;margin:0;color:#c00;font-weight:700">※ヒント：配点を０または空欄に設定すると、得点なしで添削します（普段使いにおすすめ）。</p>
           </div>

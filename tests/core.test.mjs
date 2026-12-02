@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import fs from 'node:fs';import {parseClinicSource,wordRule,parseConditions,buildPrompt,countWords,exampleConditions,suggestedDeduction,conditionPresets,contentPenaltyDefaults,applyContentPenalties} from '../grading-core.mjs';
+import fs from 'node:fs';import vm from 'node:vm';import {parseClinicSource,wordRule,parseConditions,buildPrompt,countWords,exampleConditions,suggestedDeduction,conditionPresets,contentPenaltyDefaults,applyContentPenalties} from '../grading-core.mjs';
 
 const data=`const COMMON=["【最終回答の構成：３部構成】","得点：〈最終得点〉","共通の採点指示"].join("\\n");\n`+
 `const RUBRIC={opinion:["意見採点"].join("\\n"),chart:["図表採点"].join("\\n"),task:["課題採点"].join("\\n")};\n`+
@@ -103,7 +103,7 @@ test('特別減点の減点幅の例示は半角数字と入力値と同じ色�
   assert.match(site,/input\.placeholder=points>0\?String\(points\):''/);
   assert.doesNotMatch(site,/point\.placeholder='[0-9０-９]+'/);
   for(const source of [html,css])assert.match(source,/\.condition-points::placeholder\{color:var\(--ink\);opacity:1\}/);
-  assert.match(html,/src="\.\/site\.mjs\?v=20261127-18"/);
+  assert.match(html,/src="\.\/site\.mjs\?v=20261203-zero1"/);
 });
 
 test('満点の半分を5点刻みで切り下げ、例示にも使用する',()=>{
@@ -233,4 +233,24 @@ test('図表では明白な誤認の一律減点を廃止し、個別項目で�
   const rule='図表と矛盾する明白な誤認は－10点。';
   assert.doesNotMatch(applyContentPenalties(rule,'chart'),/－10点/);
   assert.match(applyContentPenalties(rule,'chart'),/独立した一律減点は行わない/);
+});
+
+
+test('0点ボタンで満点を0に設定し、既存の入力イベントで得点なし添削に切り替える',()=>{
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
+  assert.match(html,/<input id="maxScore"[^>]*><span>点満点<\/span><button type="button" class="secondary" id="zeroScore"[^>]*>0点<\/button>/);
+  const handlers={},calls=[];
+  const max={value:'40',validity:{badInput:false},addEventListener:(type,fn)=>{handlers[type]=fn},dispatchEvent:event=>{assert.equal(event.type,'input');assert.equal(event.bubbles,true);handlers.input();}};
+  const button={addEventListener:(type,fn)=>{handlers[type]=fn}};
+  const nodes={maxScore:max,zeroScore:button,scoredConditions:{},unscoredConditions:{},problemFileDataLabel:{},answerFileDataLabel:{},wordModeHint:{},conditionsHeading:{},rubricHeading:{}};
+  const start=site.indexOf('function scoreless()'),end=site.indexOf('\nsyncScoreMode();',start);
+  assert(start>=0&&end>start);
+  vm.runInNewContext(site.slice(start,end),{el:id=>nodes[id],Event:class{constructor(type,opts){this.type=type;this.bubbles=opts.bubbles}},validMaxScore:()=>true,syncInvalidAnswerPenalty:()=>calls.push('penalty'),syncSuggestedDeduction:()=>calls.push('deduction'),syncContentPenalties:()=>calls.push('content')});
+  handlers.click();
+  assert.equal(max.value,'0');assert.equal(nodes.rubricHeading.textContent,'添削方法を指定する');
+  assert.equal(nodes.scoredConditions.hidden,true);assert.equal(nodes.unscoredConditions.hidden,false);
+  assert.deepEqual(calls,['penalty','deduction','content']);
+  max.value='40';handlers.input();assert.equal(nodes.rubricHeading.textContent,'採点方法を指定する');
+  assert.equal(nodes.scoredConditions.hidden,false);assert.equal(nodes.unscoredConditions.hidden,true);
 });
