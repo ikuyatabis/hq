@@ -71,3 +71,12 @@ test('launch panel uses one common button label in scored and unscored modes',()
   assert(panel.includes('id="actionMessage"'));
   assert(panel.includes('id="manualPanel"'));
 });
+
+
+test('得点なし添削のチェックボックスは縮まない18pxとし、最後の選択項目の直後に案内を置く',()=>{
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/\.unscored-check input\{flex:0 0 18px;width:18px;height:18px;margin-top:4px\}/);
+  const section=html.slice(html.indexOf('<div id="unscoredConditions" hidden>'),html.indexOf('<div id="feedbackConditionList"'));
+  for(const id of ['feedbackinvalid','feedbackB','feedbackC','feedbackD'])assert.match(section,new RegExp('id="'+id+'" checked'));
+  assert.match(section,/id="feedbackD" checked>[^\n]*<\/label>\s*<p class="note">※ 不要であれば✓を外してください。<\/p>\s*$/);
+});

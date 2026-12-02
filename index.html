@@ -179,7 +179,7 @@ footer .footer-home-link:focus-visible{outline:2px solid #197fbc;outline-offset:
 #scoredConditions{display:contents}
 #unscoredConditions{display:contents}
 .unscored-check{font-size:inherit;line-height:1.65;margin:14px 0}
-.unscored-check input{flex-shrink:0;width:auto;height:auto}
+.unscored-check input{flex:0 0 18px;width:18px;height:18px;margin-top:4px}
 .unscored-check>span{min-width:0}
 #feedbackConditionList{margin-top:22px;border-top:1px solid var(--line);padding-top:6px}
 #feedbackConditionList + .row-actions{margin-top:18px}
@@ -386,6 +386,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
             <label class="check unscored-check" id="feedbackBField"><input type="checkbox" id="feedbackB" checked><span>「事実に反する」「根拠に乏しい」「内容が不適切・稚拙」「具体例・理由が不適切」「矛盾がある」といった不自然・不適切な箇所を含むものを指摘する</span></label>
             <label class="check unscored-check"><input type="checkbox" id="feedbackC" checked><span>「趣旨が不明確」「テーマとの関連が不明確」など、不明瞭な箇所を含むものを指摘する<span class="content-penalty-note">※「明らかに英文が成立していない記述」や「語彙や構文などの重大な誤りのために趣旨が不明確な記述」があるものを含む</span></span></label>
             <label class="check unscored-check" id="feedbackDField"><input type="checkbox" id="feedbackD" checked><span>「自明・不要なことがら」「重複したことがら」など、明らかに冗長な内容を含むものを指摘する</span></label>
+            <p class="note">※ 不要であれば✓を外してください。</p>
             <div id="feedbackConditionList" aria-live="polite"></div>
             <div class="row-actions"><button id="addFeedbackCondition" class="secondary" type="button">＋添削条件を追加</button><button id="exampleFeedbackConditions" class="text-btn" type="button" aria-haspopup="dialog" aria-controls="conditionExamplesDialog">設定例</button></div>
           </div>
