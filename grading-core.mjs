@@ -191,7 +191,7 @@ function buildUnscoredPrompt(fields,clinic){
     '【出力形式】指定：'+output+'。'
   ];
   if(fields.outputMode==='screen'){
-    instructions.push('画面に添削結果の全文を表示する。Word・PDFファイルは作成しない。');
+    instructions.push('画面に添削結果の全文を表示する。Word・PDFファイルは作成しない。【画面表示のみ：速度優先】進捗表示や作業経過の報告は自主的に行わず，必要な確認を除き，結果を直接画面に示す。Word・PDFファイルは作成しない。');
   }else{
     instructions.push('【ファイル出力規定】',clinic.exportTexts.core,clinic.exportTexts.word);
     if(fields.outputMode==='both')instructions.push(clinic.exportTexts.pdf);
@@ -245,7 +245,7 @@ export function buildPrompt(fields,clinic){
     '【出力形式】',`指定：${output}。採点内容は，得点先出し・減点内訳・改善例・おすすめ解答例の３部構成で示す。`,
   ];
   if(fields.outputMode==='screen'){
-    instructions.push('画面に採点・添削結果の全文を表示する。Word・PDFファイルは作成しない。');
+    instructions.push('画面に採点・添削結果の全文を表示する。Word・PDFファイルは作成しない。【画面表示のみ：速度優先】進捗表示や作業経過の報告は自主的に行わず，必要な確認を除き，結果を直接画面に示す。Word・PDFファイルは作成しない。');
   }else{
     instructions.push('【ファイル出力規定】',clinic.exportTexts.core,clinic.exportTexts.word);
     if(fields.outputMode==='both') instructions.push(clinic.exportTexts.pdf);
