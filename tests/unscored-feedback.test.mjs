@@ -182,3 +182,32 @@ test('chart classification defaults to three missing-condition rows and preserve
   ensure();
   assert.equal(rows.length,2);
 });
+
+
+test('condition examples remain view-only in scored and unscored modes',()=>{
+  const js=readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const start=js.indexOf('function renderConditionExamples()');
+  const end=js.indexOf("\nel('exampleConditions')",start);
+  assert(start>=0&&end>start);
+  assert(!js.includes('この設定例を入力'));
+  assert(!html.includes('conditionExamplesHint'));
+  assert(html.includes('id="exampleConditions"')&&html.includes('id="exampleFeedbackConditions"'));
+  assert(html.includes('id="closeConditionExamples"'));
+  const node=tag=>({tag,children:[],textContent:'',append(...children){this.children.push(...children);},appendChild(child){this.children.push(child);},replaceChildren(){this.children=[];}});
+  const elements={maxScore:{value:'41'},conditionExamplesIntro:node('p'),conditionExamplesScore:node('p'),conditionExamplesList:node('div')};
+  const render=new Function('el','validMaxScore','scoreless','conditionPresets','document',js.slice(start,end)+';return renderConditionExamples;')(
+    id=>{assert(id in elements,id);return elements[id];},()=>true,()=>Number(elements.maxScore.value)===0,conditionPresets,{createElement:node});
+  const walk=n=>[n,...n.children.flatMap(walk)];
+  render();
+  const scored=walk(elements.conditionExamplesList);
+  assert.equal(scored.filter(n=>n.tag==='section').length,3);
+  assert.equal(scored.filter(n=>n.tag==='button').length,0);
+  assert.deepEqual(scored.filter(n=>n.tag==='span'&&n.textContent.startsWith('−')).map(n=>n.textContent),['−21点','−20点','−21点','−20点','−11点','−10点','−10点','−10点']);
+  elements.maxScore.value='0';
+  render();
+  const unscored=walk(elements.conditionExamplesList);
+  assert.equal(unscored.filter(n=>n.tag==='section').length,3);
+  assert.equal(unscored.filter(n=>n.tag==='button'||n.textContent.startsWith('−')).length,0);
+  assert(elements.conditionExamplesScore.hidden);
+});
