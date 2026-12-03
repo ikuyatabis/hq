@@ -1,4 +1,4 @@
-import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,suggestedDeduction,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261128-blankscore1';
+import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261203-distribute1';
 const el=id=>document.getElementById(id);
 const disableBrowserAssistance=node=>{
   for(const [name,value] of Object.entries({"spellcheck":"false","autocorrect":"off","autocomplete":"off","autocapitalize":"none","writingsuggestions":"false","data-gramm":"false","data-gramm_editor":"false","data-enable-grammarly":"false","data-lt-active":"false","data-ms-editor":"false"})) node.setAttribute(name,value);
@@ -85,9 +85,22 @@ el('kind').addEventListener('change',()=>{syncContentPenalties();syncTaskKindNot
 syncContentPenalties();
 syncTaskKindNote();
 
+function conditionRows(){return [...el('conditionList').querySelectorAll('.condition')];}
+function unusedCondition(row){
+  const name=row.querySelector('.condition-label'),points=row.querySelector('.condition-points');
+  return !name.value.trim()&&!points.validity.badInput&&(points.dataset.automatic==='true'||!points.value.trim());
+}
 function syncSuggestedDeduction(){
-  const points=suggestedDeduction(el('maxScore').value);
-  for(const input of document.querySelectorAll('.condition-points'))input.placeholder=points>0?String(points):'';
+  const max=el('maxScore'),rows=conditionRows();
+  if(validMaxScore(max)&&Number(max.value)>0){
+    const values=distributedDeductions(max.value,rows.length);
+    rows.forEach((row,i)=>{
+      const input=row.querySelector('.condition-points');
+      input.value=String(values[i]);
+      input.dataset.automatic='true';
+      input.setCustomValidity('');
+    });
+  }
   if(el('conditionExamplesDialog').open)renderConditionExamples();
 }
 function scoreless(){const max=el('maxScore');return validMaxScore(max)&&Number(max.value)===0;}
@@ -113,7 +126,7 @@ function renumberConditions(){
     row.querySelector('.remove').setAttribute('aria-label','項目'+number+'を削除');
   });
 }
-function addCondition(label='',points=''){
+function addCondition(label='',points='',redistribute=true){
   const group=document.createElement('div');group.className='condition';
   const a=document.createElement('div');
   const la=document.createElement('label');const heading=document.createElement('span');heading.className='condition-number';la.appendChild(heading);
@@ -121,10 +134,10 @@ function addCondition(label='',points=''){
   const b=document.createElement('div');
   const lb=document.createElement('label');lb.textContent='減点幅';
   const p=document.createElement('div');p.className='points';
-  const point=document.createElement('input');point.className='condition-points';point.type='number';point.min='5';point.max='1000';point.step='5';point.value=points;
+  const point=document.createElement('input');point.className='condition-points';point.type='number';point.min='0';point.max='1000';point.step='1';point.value=points;point.dataset.automatic='true';point.addEventListener('input',()=>{point.dataset.automatic='false';});
   const unit=document.createElement('span');unit.textContent='点';p.append(point,unit);lb.appendChild(p);b.appendChild(lb);
-  const remove=document.createElement('button');remove.className='remove';remove.type='button';remove.setAttribute('aria-label','この条件を削除');remove.textContent='×';remove.addEventListener('click',()=>{group.remove();renumberConditions();});
-  group.append(a,b,remove);el('conditionList').append(group);syncSuggestedDeduction();renumberConditions();
+  const remove=document.createElement('button');remove.className='remove';remove.type='button';remove.setAttribute('aria-label','この条件を削除');remove.textContent='×';remove.addEventListener('click',()=>{group.remove();renumberConditions();syncSuggestedDeduction();});
+  group.append(a,b,remove);el('conditionList').append(group);renumberConditions();if(redistribute)syncSuggestedDeduction();
 }
 el('addCondition').addEventListener('click',()=>addCondition());
 addCondition();
@@ -156,20 +169,25 @@ function renderConditionExamples(){
   const off=scoreless();
   el('conditionExamplesIntro').textContent=off?'設問で明示的に要求されている事項について、必要に応じて添削条件を設定してください。':'設問で明示的に要求されている事項について、必要に応じて減点条件を設定してください。';
   el('conditionExamplesScore').hidden=off;
-  el('conditionExamplesScore').textContent=off?'':valid?'今回の満点：'+max.value+'点（各項目は５点刻みで切り下げ）':'満点を正しく入力してください。';
-  el('conditionExamplesHint').textContent=off?'設定例は既存の条件を消さずに追加します。':'減点幅は入力後に変更できます。設定例は既存の条件を消さずに追加します。';
+  el('conditionExamplesScore').textContent=off?'':valid?'今回の満点：'+max.value+'点（項目数で均等配分。余りは上の項目から１点ずつ加算）':'満点を正しく入力してください。';
+  el('conditionExamplesHint').textContent=off?'設定例は既存の条件を消さずに追加します。':'設定例は既存の項目名を消さずに追加します。追加後、全項目の減点幅を均等に再計算します。';
   const list=el('conditionExamplesList');
   list.replaceChildren();
   for(const preset of conditionPresets(valid?max.value:0)){
     const section=document.createElement('section');section.className='example-preset';
     const title=document.createElement('h3');title.textContent=preset.title;
     const items=document.createElement('ul');
-    for(const {label,points} of preset.items){
+    const rows=conditionRows();
+    const emptyIndices=rows.map((row,i)=>unusedCondition(row)?i:-1).filter(i=>i>=0);
+    const total=rows.length+Math.max(0,preset.items.length-emptyIndices.length);
+    const allocation=distributedDeductions(valid?max.value:0,total);
+    for(const [i,{label}] of preset.items.entries()){
       const row=document.createElement('li'),name=document.createElement('span'),score=document.createElement('span');
-      name.textContent=label;row.append(name);if(!off){score.textContent=points>0?'−'+points+'点':'個別設定';row.append(score);}items.appendChild(row);
+      const index=i<emptyIndices.length?emptyIndices[i]:rows.length+i-emptyIndices.length;
+      name.textContent=label;row.append(name);if(!off){score.textContent='−'+(allocation[index]??0)+'点';row.append(score);}items.appendChild(row);
     }
     const apply=document.createElement('button');apply.type='button';apply.className='secondary';apply.textContent='この設定例を入力';
-    apply.disabled=!valid||(!off&&preset.items.some(item=>item.points<1));
+    apply.disabled=!valid;
     apply.addEventListener('click',()=>{
       el('conditionExamplesDialog').close();
       for(const {label,points} of preset.items){
@@ -178,15 +196,11 @@ function renderConditionExamples(){
           if(empty)empty.value=label;else addFeedbackCondition(label);
           continue;
         }
-        const empty=[...el('conditionList').querySelectorAll('.condition')].find(row=>{
-          const name=row.querySelector('.condition-label'),score=row.querySelector('.condition-points');
-          return !name.value.trim()&&!score.value.trim()&&!score.validity.badInput;
-        });
-        if(empty){
-          empty.querySelector('.condition-label').value=label;
-          empty.querySelector('.condition-points').value=String(points);
-        }else addCondition(label,points);
+        const empty=conditionRows().find(unusedCondition);
+        if(empty)empty.querySelector('.condition-label').value=label;
+        else addCondition(label,'',false);
       }
+      if(!off)syncSuggestedDeduction();
     });
     section.append(title,items,apply);list.appendChild(section);
   }
@@ -198,7 +212,7 @@ el('exampleFeedbackConditions').addEventListener('click',()=>{renderConditionExa
 el('closeConditionExamples').addEventListener('click',()=>el('conditionExamplesDialog').close());
 
 function formData(){
-  const conditions=[...el('conditionList').querySelectorAll('.condition')].map(row=>({label:row.querySelector('.condition-label').value,points:row.querySelector('.condition-points').value}));
+  const conditions=conditionRows().filter(row=>!unusedCondition(row)).map(row=>({label:row.querySelector('.condition-label').value,points:row.querySelector('.condition-points').value}));
   const contentPenalties=Object.fromEntries(Object.keys(contentPenaltyDefaults(el('kind').value)).map(key=>[key,el('contentPenalty'+key).value]));
   const feedbackChecks=Object.fromEntries(feedbackKeys(el('kind').value).map(key=>[key,el('feedback'+key).checked]));
   const feedbackConditions=[...el('feedbackConditionList').querySelectorAll('.feedback-condition-label')].map(input=>input.value.trim()).filter(Boolean);
@@ -263,12 +277,12 @@ el('gradingForm').addEventListener('submit',async e=>{
   }
   if(!scoreless())for(const row of el('conditionList').querySelectorAll('.condition')){
     const label=row.querySelector('.condition-label'),points=row.querySelector('.condition-points');
-    if(!label.value.trim()&&!points.value.trim()&&!points.validity.badInput)continue;
+    if(unusedCondition(row))continue;
     if(!report(label,label.value.trim()?'':'減点条件の項目名を入力してください。'))return;
-    // Five-point spinner; direct entry still accepts every integer from 1 to 1000.
-    if(!points.validity.badInput&&/^\d+$/.test(points.value)&&Number(points.value)>=1&&Number(points.value)<=1000){
+    // Missing-condition deductions use one-point increments, including zero.
+    if(!points.validity.badInput&&/^\d+$/.test(points.value)&&Number(points.value)>=0&&Number(points.value)<=1000){
       points.setCustomValidity('');
-    }else if(!report(points,'減点幅を1～1000の整数で入力してください。'))return;
+    }else if(!report(points,'減点幅を0～1000の整数で入力してください。'))return;
   }
   let prompt,fields;
   try{fields=formData();prompt=buildPrompt(fields,clinic);}catch(err){el('actionMessage').classList.add('error');el('actionMessage').textContent=err.message;return;}
