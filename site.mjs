@@ -175,39 +175,17 @@ function renderConditionExamples(){
   el('conditionExamplesIntro').textContent=off?'設問で明示的に要求されている事項について、必要に応じて添削条件を設定してください。':'設問で明示的に要求されている事項について、必要に応じて減点条件を設定してください。';
   el('conditionExamplesScore').hidden=off;
   el('conditionExamplesScore').textContent=off?'':valid?'今回の満点：'+max.value+'点（項目数で均等配分。余りは上の項目から１点ずつ加算）':'満点を正しく入力してください。';
-  el('conditionExamplesHint').textContent=off?'設定例は既存の条件を消さずに追加します。':'設定例は既存の項目名を消さずに追加します。追加後、全項目の減点幅を均等に再計算します。';
   const list=el('conditionExamplesList');
   list.replaceChildren();
   for(const preset of conditionPresets(valid?max.value:0)){
     const section=document.createElement('section');section.className='example-preset';
     const title=document.createElement('h3');title.textContent=preset.title;
     const items=document.createElement('ul');
-    const rows=conditionRows();
-    const emptyIndices=rows.map((row,i)=>unusedCondition(row)?i:-1).filter(i=>i>=0);
-    const total=rows.length+Math.max(0,preset.items.length-emptyIndices.length);
-    const allocation=distributedDeductions(valid?max.value:0,total);
-    for(const [i,{label}] of preset.items.entries()){
+    for(const {label,points} of preset.items){
       const row=document.createElement('li'),name=document.createElement('span'),score=document.createElement('span');
-      const index=i<emptyIndices.length?emptyIndices[i]:rows.length+i-emptyIndices.length;
-      name.textContent=label;row.append(name);if(!off){score.textContent='−'+(allocation[index]??0)+'点';row.append(score);}items.appendChild(row);
+      name.textContent=label;row.append(name);if(!off){score.textContent='−'+points+'点';row.append(score);}items.appendChild(row);
     }
-    const apply=document.createElement('button');apply.type='button';apply.className='secondary';apply.textContent='この設定例を入力';
-    apply.disabled=!valid;
-    apply.addEventListener('click',()=>{
-      el('conditionExamplesDialog').close();
-      for(const {label,points} of preset.items){
-        if(off){
-          const empty=[...el('feedbackConditionList').querySelectorAll('.feedback-condition-label')].find(input=>!input.value.trim());
-          if(empty)empty.value=label;else addFeedbackCondition(label);
-          continue;
-        }
-        const empty=conditionRows().find(unusedCondition);
-        if(empty)empty.querySelector('.condition-label').value=label;
-        else addCondition(label,'',false);
-      }
-      if(!off)syncSuggestedDeduction();
-    });
-    section.append(title,items,apply);list.appendChild(section);
+    section.append(title,items);list.appendChild(section);
   }
 }
 el('exampleConditions').addEventListener('click',()=>{
