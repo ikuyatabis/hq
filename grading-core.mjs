@@ -6,21 +6,25 @@ export function suggestedDeduction(maxScore){
   const max=Number(maxScore);
   return Number.isInteger(max)&&max>=1&&max<=1000?Math.floor(max/10)*5:0;
 }
+// Divide the maximum among all visible missing-condition rows, in row order.
+export function distributedDeductions(maxScore,count){
+  const max=Number(maxScore);
+  if(!Number.isInteger(max)||max<0||max>1000||!Number.isInteger(count)||count<1)return [];
+  const base=Math.floor(max/count), remainder=max%count;
+  return Array.from({length:count},(_,i)=>base+(i<remainder?1:0));
+}
 export function exampleConditions(maxScore=50){
-  const points=suggestedDeduction(maxScore);
-  return points>0?[{label:'長所の記述',points},{label:'短所の記述',points}]:[];
+  if(Number(maxScore)<=0)return [];
+  const points=distributedDeductions(maxScore,2);
+  return points.length?[{label:'長所の記述',points:points[0]},{label:'短所の記述',points:points[1]}]:[];
 }
 
 export function conditionPresets(maxScore=40){
-  const max=Number(maxScore);
-  const valid=Number.isInteger(max)&&max>=1&&max<=1000;
-  const half=suggestedDeduction(max);
-  const overview=valid?Math.floor(max/20)*5:0;
-  const third=valid?Math.floor(max/15)*5:0;
+  const make=(title,labels)=>({title,items:labels.map((label,i)=>({label,points:distributedDeductions(maxScore,labels.length)[i]??0}))});
   return [
-    {title:'長所と短所を述べる問題',items:[{label:'長所の記述',points:half},{label:'短所の記述',points:half}]},
-    {title:'理由を２つ述べる問題',items:[{label:'第１の理由の記述',points:half},{label:'第２の理由の記述',points:half}]},
-    {title:'図表を説明する問題',items:[{label:'図表が表す内容の説明',points:overview},...['１','２','３'].map(n=>({label:'項目'+n+'「　　　　　」の変化の説明',points:third}))]}
+    make('長所と短所を述べる問題',['長所の記述','短所の記述']),
+    make('理由を２つ述べる問題',['第１の理由の記述','第２の理由の記述']),
+    make('図表を説明する問題',['図表が表す内容の説明',...['１','２','３'].map(n=>'項目'+n+'「　　　　　」の変化の説明')])
   ];
 }
 
@@ -109,7 +113,7 @@ export function parseConditions(conditions){
     const raw=String(item.points??'').trim();
     if(!label&&!raw)continue;
     if(!label)throw new Error('減点条件の項目名を入力してください。');
-    if(!/^\d+$/.test(raw)||Number(raw)<1||Number(raw)>1000)throw new Error(`「${label}」の減点は1～1000の整数で指定してください。`);
+    if(!/^\d+$/.test(raw)||Number(raw)>1000)throw new Error(`「${label}」の減点は0～1000の整数で指定してください。`);
     result.push({label,points:Number(raw)});
   }
   return result;
@@ -220,7 +224,7 @@ export function buildPrompt(fields,clinic){
   const fullName={opinion:'意見の表明',chart:'図表の説明',task:'課題の遂行'}[fields.kind];
   const output={word:'Word（.docx）のみ',both:'Word（.docx）＋PDF（.pdf）',screen:'画面表示のみ'}[fields.outputMode];
   const customNotes=String(fields.customNotes??'').trim();
-  const ruleText=items.length?items.map((x,i)=>`${i+1}. 「${x.label}」が実質的に欠けている場合，内容面で－${x.points}点。`).join('\n'):'追加の特別減点なし。';
+  const ruleText=items.length?items.map((x,i)=>`${i+1}. 「${x.label}」が実質的に欠けている場合，内容面で－${x.points}点。${x.points===0?'この項目による減点なし。':''}`).join('\n'):'追加の特別減点なし。';
   const sourceText=(mode,text,description)=>mode==='file'?`${description}の写真・PDFを，この採点用データと一緒にChatGPTへ添付する予定（未添付なら開始を保留）。`:`${description}は次のテキストのみを資料とする。\n${JSON.stringify(text.trim())}`;
   const instructions=[
     '【教員向けセミオーダー採点：今回の最優先指示】',
