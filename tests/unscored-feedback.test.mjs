@@ -147,3 +147,31 @@ test('missing-condition score linkage preserves blank rows, manual editing and s
   assert(prompt.includes('「長所」が実質的に欠けている場合，内容面で－21点'));
   assert(prompt.includes('「短所」が実質的に欠けている場合，内容面で－20点'));
 });
+
+
+test('chart classification restores two default missing-condition rows without deleting entered conditions',()=>{
+  const js=readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
+  const start=js.indexOf('function ensureDefaultConditions()'),end=js.indexOf('\nensureDefaultConditions();',start);
+  assert(start>=0&&end>start);
+  assert.match(js,/el\('kind'\)\.addEventListener\('change',\(\)=>\{[^\n]*if\(el\('kind'\)\.value==='chart'\)ensureDefaultConditions\(\)/);
+  const rows=[];
+  let updates=0;
+  const ensure=new Function('conditionRows','addCondition','syncSuggestedDeduction',js.slice(start,end)+';return ensureDefaultConditions;')(
+    ()=>rows,(label,points,redistribute)=>{assert.equal(redistribute,false);rows.push({label,points});},
+    ()=>{updates++;const values=distributedDeductions(41,rows.length);rows.forEach((r,i)=>r.points=values[i]);});
+  ensure();
+  assert.deepEqual(rows,[{label:'',points:21},{label:'',points:20}]);
+  rows[0].label='図表の主体';
+  rows[0].points=12;
+  ensure();
+  assert.equal(updates,1);
+  assert.equal(rows[0].points,12);
+  rows.pop();
+  ensure();
+  assert.deepEqual(rows,[{label:'図表の主体',points:21},{label:'',points:20}]);
+  rows.push({label:'増減',points:5});
+  ensure();
+  assert.equal(rows.length,3);
+  assert.equal(rows[2].points,5);
+  assert.equal(updates,2);
+});
