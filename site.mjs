@@ -141,7 +141,8 @@ function addCondition(label='',points='',redistribute=true){
 }
 el('addCondition').addEventListener('click',()=>addCondition());
 function ensureDefaultConditions(){
-  const missing=Math.max(0,2-conditionRows().length);
+  const target=el('kind').value==='chart'?3:2;
+  const missing=Math.max(0,target-conditionRows().length);
   for(let i=0;i<missing;i++)addCondition('','',false);
   if(missing)syncSuggestedDeduction();
 }
