@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildPrompt,parseClinicSnapshot,contentPenaltyDefaults,feedbackKeys} from '../grading-core.mjs';
+import {buildPrompt,parseClinicSnapshot,contentPenaltyDefaults,feedbackKeys,distributedDeductions,parseConditions,conditionPresets} from '../grading-core.mjs';
 
 const clinic=parseClinicSnapshot(JSON.parse(readFileSync(new URL('../clinic-rules.json',import.meta.url),'utf8')));
 const base={kind:'opinion',maxScore:40,invalidAnswerPenalty:40,problemMode:'text',answerMode:'text',problemText:'Do you agree?',answerText:'I agree.',word:{mode:'approx',approx:100},conditions:[],contentPenalties:contentPenaltyDefaults('opinion',40),customNotes:'具体的な理由を確認する。',outputMode:'screen'};
@@ -74,9 +74,76 @@ test('launch panel uses one common button label in scored and unscored modes',()
 
 
 test('得点なし添削のチェックボックスは縮まない18pxとし、最後の選択項目の直後に案内を置く',()=>{
-  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/\.unscored-check input\{flex:0 0 18px;width:18px;height:18px;margin-top:4px\}/);
   const section=html.slice(html.indexOf('<div id="unscoredConditions" hidden>'),html.indexOf('<div id="feedbackConditionList"'));
   for(const id of ['feedbackinvalid','feedbackB','feedbackC','feedbackD'])assert.match(section,new RegExp('id="'+id+'" checked'));
   assert.match(section,/id="feedbackD" checked>[^\n]*<\/label>\s*<p class="note">※ 不要であれば✓を外してください。<\/p>\s*$/);
+});
+
+
+test('missing-condition amounts divide the maximum exactly, with the remainder assigned in row order',()=>{
+  assert.deepEqual(distributedDeductions(40,2),[20,20]);
+  assert.deepEqual(distributedDeductions(41,2),[21,20]);
+  assert.deepEqual(distributedDeductions(40,3),[14,13,13]);
+  assert.deepEqual(distributedDeductions(41,3),[14,14,13]);
+  assert.deepEqual(distributedDeductions(50,3),[17,17,16]);
+  assert.deepEqual(distributedDeductions(1,3),[1,0,0]);
+  assert.deepEqual(distributedDeductions(41,0),[]);
+  assert.deepEqual(distributedDeductions(-1,2),[]);
+  assert.deepEqual(distributedDeductions(1.5,2),[]);
+  assert.deepEqual(distributedDeductions(1001,2),[]);
+  for(let max=0;max<=1000;max++)for(let n=1;n<=30;n++){
+    const p=distributedDeductions(max,n);
+    assert.equal(p.length,n);
+    assert.equal(p.reduce((a,b)=>a+b,0),max);
+    assert(p.every((v,i)=>v===Math.floor(max/n)+(i<max%n?1:0)));
+  }
+  assert.deepEqual(conditionPresets(41).map(p=>p.items.map(i=>i.points)),[[21,20],[21,20],[11,10,10,10]]);
+  assert.deepEqual(contentPenaltyDefaults('opinion',41),{B:20,C:10,D:10});
+});
+
+test('missing-condition score linkage preserves blank rows, manual editing and scoreless mode',()=>{
+  const js=readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
+  const start=js.indexOf('function conditionRows()'),end=js.indexOf('function scoreless()',start);
+  assert(start>=0&&end>start);
+  const max={value:'41',validity:{badInput:false}};
+  const rows=[];
+  const row=(label='')=>{
+    const name={value:label};
+    const points={value:'',validity:{badInput:false},dataset:{},setCustomValidity(){}};
+    return {name,points,querySelector:s=>s==='.condition-label'?name:points};
+  };
+  const elements={maxScore:max,conditionList:{querySelectorAll:()=>rows},conditionExamplesDialog:{open:false}};
+  const f=new Function('el','validMaxScore','distributedDeductions',js.slice(start,end)+';return {syncSuggestedDeduction,unusedCondition};')(id=>elements[id],input=>!input.validity.badInput&&(input.value===''||(/^\\d+$/.test(input.value)&&Number(input.value)<=1000)),distributedDeductions);
+  const amounts=()=>rows.map(r=>Number(r.points.value));
+  rows.push(row('長所'),row());
+  f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[21,20]);
+  assert.equal(f.unusedCondition(rows[0]),false);
+  assert.equal(f.unusedCondition(rows[1]),true);
+  rows[0].points.value='5';rows[0].points.dataset.automatic='false';
+  assert.deepEqual(amounts(),[5,20]);
+  rows.push(row('理由'));
+  f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[14,14,13]);
+  max.value='50';f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[17,17,16]);
+  rows.splice(1,1);f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[25,25]);
+  max.value='0';f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[25,25]);
+  max.value='';f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[25,25]);
+  max.value='7';f.syncSuggestedDeduction();
+  assert.deepEqual(amounts(),[4,3]);
+  const empty=row();rows.push(empty);f.syncSuggestedDeduction();
+  assert(f.unusedCondition(empty));
+  empty.points.value='2';empty.points.dataset.automatic='false';
+  assert(!f.unusedCondition(empty));
+  assert.deepEqual(parseConditions([{label:'長所',points:'4'},{label:'短所',points:'0'}]),[{label:'長所',points:4},{label:'短所',points:0}]);
+  assert.throws(()=>parseConditions([{label:'',points:'2'}]));
+  const prompt=buildPrompt({...base,maxScore:41,invalidAnswerPenalty:41,conditions:[{label:'長所',points:21},{label:'短所',points:20}]},clinic);
+  assert(prompt.includes('「長所」が実質的に欠けている場合，内容面で－21点'));
+  assert(prompt.includes('「短所」が実質的に欠けている場合，内容面で－20点'));
 });
