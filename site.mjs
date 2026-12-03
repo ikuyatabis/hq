@@ -81,7 +81,7 @@ function syncContentPenalties(){
 function syncTaskKindNote(){
   el('taskKindNote').hidden=el('kind').value!=='task';
 }
-el('kind').addEventListener('change',()=>{syncContentPenalties();syncTaskKindNote();});
+el('kind').addEventListener('change',()=>{syncContentPenalties();syncTaskKindNote();if(el('kind').value==='chart')ensureDefaultConditions();});
 syncContentPenalties();
 syncTaskKindNote();
 
@@ -140,8 +140,12 @@ function addCondition(label='',points='',redistribute=true){
   group.append(a,b,remove);el('conditionList').append(group);renumberConditions();if(redistribute)syncSuggestedDeduction();
 }
 el('addCondition').addEventListener('click',()=>addCondition());
-addCondition();
-addCondition();
+function ensureDefaultConditions(){
+  const missing=Math.max(0,2-conditionRows().length);
+  for(let i=0;i<missing;i++)addCondition('','',false);
+  if(missing)syncSuggestedDeduction();
+}
+ensureDefaultConditions();
 function renumberFeedbackConditions(){
   [...el('feedbackConditionList').querySelectorAll('.condition')].forEach((row,index)=>{
     const number=fullwidthDigits(index+1);
