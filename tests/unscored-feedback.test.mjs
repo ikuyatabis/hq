@@ -115,7 +115,7 @@ test('missing-condition score linkage preserves blank rows, manual editing and s
     return {name,points,querySelector:s=>s==='.condition-label'?name:points};
   };
   const elements={maxScore:max,conditionList:{querySelectorAll:()=>rows},conditionExamplesDialog:{open:false}};
-  const f=new Function('el','validMaxScore','distributedDeductions',js.slice(start,end)+';return {syncSuggestedDeduction,unusedCondition};')(id=>elements[id],input=>!input.validity.badInput&&(input.value===''||(/^\\d+$/.test(input.value)&&Number(input.value)<=1000)),distributedDeductions);
+  const f=new Function('el','validMaxScore','distributedDeductions',js.slice(start,end)+';return {syncSuggestedDeduction,unusedCondition};')(id=>elements[id],input=>!input.validity.badInput&&(input.value===''||(/^\d+$/.test(input.value)&&Number(input.value)<=1000)),distributedDeductions);
   const amounts=()=>rows.map(r=>Number(r.points.value));
   rows.push(row('長所'),row());
   f.syncSuggestedDeduction();
