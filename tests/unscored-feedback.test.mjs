@@ -149,29 +149,36 @@ test('missing-condition score linkage preserves blank rows, manual editing and s
 });
 
 
-test('chart classification restores two default missing-condition rows without deleting entered conditions',()=>{
+test('chart classification defaults to three missing-condition rows and preserves entered conditions',()=>{
   const js=readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
   const start=js.indexOf('function ensureDefaultConditions()'),end=js.indexOf('\nensureDefaultConditions();',start);
   assert(start>=0&&end>start);
   assert.match(js,/el\('kind'\)\.addEventListener\('change',\(\)=>\{[^\n]*if\(el\('kind'\)\.value==='chart'\)ensureDefaultConditions\(\)/);
   const rows=[];
-  let updates=0;
-  const ensure=new Function('conditionRows','addCondition','syncSuggestedDeduction',js.slice(start,end)+';return ensureDefaultConditions;')(
-    ()=>rows,(label,points,redistribute)=>{assert.equal(redistribute,false);rows.push({label,points});},
+  let updates=0,kind='opinion';
+  const ensure=new Function('el','conditionRows','addCondition','syncSuggestedDeduction',js.slice(start,end)+';return ensureDefaultConditions;')(
+    ()=>({value:kind}),()=>rows,(label,points,redistribute)=>{assert.equal(redistribute,false);rows.push({label,points});},
     ()=>{updates++;const values=distributedDeductions(41,rows.length);rows.forEach((r,i)=>r.points=values[i]);});
   ensure();
   assert.deepEqual(rows,[{label:'',points:21},{label:'',points:20}]);
   rows[0].label='図表の主体';
+  kind='chart';
+  ensure();
+  assert.deepEqual(rows,[{label:'図表の主体',points:14},{label:'',points:14},{label:'',points:13}]);
   rows[0].points=12;
   ensure();
-  assert.equal(updates,1);
+  assert.equal(updates,2);
   assert.equal(rows[0].points,12);
   rows.pop();
   ensure();
-  assert.deepEqual(rows,[{label:'図表の主体',points:21},{label:'',points:20}]);
+  assert.deepEqual(rows,[{label:'図表の主体',points:14},{label:'',points:14},{label:'',points:13}]);
   rows.push({label:'増減',points:5});
   ensure();
-  assert.equal(rows.length,3);
-  assert.equal(rows[2].points,5);
-  assert.equal(updates,2);
+  assert.equal(rows.length,4);
+  assert.equal(rows[3].points,5);
+  assert.equal(updates,3);
+  kind='task';
+  rows.length=0;
+  ensure();
+  assert.equal(rows.length,2);
 });
