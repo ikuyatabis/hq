@@ -1,11 +1,46 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import fs from 'node:fs';import vm from 'node:vm';import {parseClinicSource,wordRule,parseConditions,buildPrompt,countWords,exampleConditions,suggestedDeduction,conditionPresets,contentPenaltyDefaults,applyContentPenalties} from '../grading-core.mjs';
+import fs from 'node:fs';import vm from 'node:vm';import {parseClinicSource,wordRule,parseConditions,buildPrompt,countWords,exampleConditions,suggestedDeduction,conditionPresets,contentPenaltyDefaults,applyContentPenalties,distributedDeductions,feedbackKeys} from '../grading-core.mjs';
 
 const data=`const COMMON=["【最終回答の構成：３部構成】","得点：〈最終得点〉","共通の採点指示"].join("\\n");\n`+
 `const RUBRIC={opinion:["意見採点"].join("\\n"),chart:["図表採点"].join("\\n"),task:["課題採点"].join("\\n")};\n`+
 `const texts=["【ファイル出力：Word経由でPDF生成】同内容のファイルを作る","【Word書式：共通仕様】Wordの規定","【PDF書式：Wordから変換】PDFの規定","【完成英文・書き起こし答案の段落・空白】段落の規定","【保留】保留時はファイルを作らない","【失敗時】ファイル生成に失敗した場合の規定","採点前に設問の語数条件（テスト条件）を確認する","複数空所では，各空所の指示語数を確認する","語数は生徒が実際に書いた英語の解答部分のみを空白区切りで数える"];`;
 const clinic=parseClinicSource(data);
 const example={kind:'opinion',maxScore:50,problemMode:'file',answerMode:'file',problemText:'',answerText:'',word:{mode:'approx',approx:100},conditions:exampleConditions(),outputMode:'word'};
+
+
+// Minimal DOM: exercise production row-management functions and event handlers.
+function missingConditionUI(kind='opinion',maxScore='40'){
+  function node(tag='div'){
+    return {tag,children:[],attrs:{},events:{},dataset:{},validity:{badInput:false},value:'',textContent:'',
+      setAttribute(k,v){this.attrs[k]=String(v);},
+      setCustomValidity(v){this.validationMessage=v;},
+      addEventListener(k,fn){this.events[k]=fn;},
+      dispatchEvent(e){this.events[e.type]?.(e);},
+      append(...children){for(const child of children)this.appendChild(child);},
+      appendChild(child){child.parent=this;this.children.push(child);return child;},
+      remove(){if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this);},
+      querySelectorAll(selector){const all=this.children.flatMap(c=>[c,...c.querySelectorAll(selector)]);return all.filter(c=>selector.startsWith('.')&&(c.className||'').split(' ').includes(selector.slice(1)));},
+      querySelector(selector){return this.querySelectorAll(selector)[0];},
+      replaceChildren(){this.children=[];}
+    };
+  }
+  const nodes=Object.fromEntries(['kind','maxScore','invalidAnswerPenalty','conditionList','addCondition','conditionExamplesDialog','zeroScore','scoredConditions','unscoredConditions','problemFileDataLabel','answerFileDataLabel','wordModeHint','conditionsHeading','rubricHeading','taskKindNote','contentPenaltyBField','contentPenaltyDField','contentPenaltyB','contentPenaltyC','contentPenaltyD','feedbackBField','feedbackDField','feedbackB','feedbackC','feedbackD','feedbackinvalid','feedbackConditionList','problemText','answerText','approxWords','lowWords','highWords','customNotes','conditionExamplesIntro','conditionExamplesScore','conditionExamplesList','exampleConditions','exampleFeedbackConditions','closeConditionExamples'].map(id=>[id,node()]));
+  nodes.kind.value=kind;nodes.maxScore.value=maxScore;
+  nodes.conditionExamplesDialog.showModal=function(){this.open=true;};
+  nodes.conditionExamplesDialog.close=function(){this.open=false;};
+  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
+  const slice=(from,to)=>{const start=site.indexOf(from),end=site.indexOf(to,start);assert(start>=0&&end>start);return site.slice(start,end);};
+  const fullwidthDigits=value=>String(value).replace(/[0-9]/g,d=>'０１２３４５６７８９'[Number(d)]);
+  const api=new Function('el','document','distributedDeductions','contentPenaltyDefaults','feedbackKeys','conditionPresets','fullwidthDigits','selected','Event',
+    slice('function validMaxScore(', 'function renumberFeedbackConditions(')+
+    slice('function renderConditionExamples(', 'async function copyText(')+
+    ';return {conditionRows,formData};'
+  )(id=>{assert(id in nodes,id);return nodes[id];},{createElement:node},distributedDeductions,contentPenaltyDefaults,feedbackKeys,conditionPresets,fullwidthDigits,()=>'',class{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}});
+  const rows=()=>api.conditionRows();
+  const points=()=>rows().map(row=>row.querySelector('.condition-points').value);
+  const fire=(id,type)=>nodes[id].dispatchEvent({type});
+  return {nodes,rows,points,fire,formData:api.formData};
+}
 
 test('診療所の共通・分類別・出力指示を構造解析し，実行しない',()=>{
   assert.equal(clinic.common.includes('共通の採点指示'),true);
@@ -58,21 +93,26 @@ test('サイト名称は秘密基地，ルートで動く相対パスを使用',
   assert.doesNotMatch(html,/先生の採点室/);
 });
 
-test('例の入力ボタンはテスト済みの共通データを使用する',()=>{
-  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
+test('設定例は共通データを閲覧するだけで入力内容を変更しない',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
   assert.match(html,/id="exampleConditions"[^>]*>設定例<\/button>/);
   assert.match(html,/<dialog id="conditionExamplesDialog"/);
-  assert.match(site,/conditionPresets\(valid\?max\.value:0\)/);
   assert.match(html,/id="conditionExamplesScore"/);
-  assert.doesNotMatch(html,/同じ欠落に対して、特別減点と通常の内容減点を重ねないよう指示します。/);
-  assert.match(site,/各項目は５点刻みで切り下げ/);
-  assert.match(site,/for\(const \{label,points\} of preset\.items\)\{/);
-  assert.match(site,/else addCondition\(label,points\)/);
-  assert.match(site,/!name\.value\.trim\(\)&&!score\.value\.trim\(\)&&!score\.validity\.badInput/);
-  assert.doesNotMatch(site,/el\('conditionList'\)\.replaceChildren\(/);
-  assert.doesNotMatch(site,/inp\.placeholder\s*=/);
-  assert.deepEqual(exampleConditions(),[{label:'長所の記述',points:25},{label:'短所の記述',points:25}]);
+  assert.doesNotMatch(site,/この設定例を入力/);
+  const ui=missingConditionUI('opinion','41');
+  ui.rows()[0].querySelector('.condition-label').value='長所';
+  ui.rows()[0].querySelector('.condition-points').value='7';
+  const before=ui.formData().conditions;
+  ui.fire('exampleConditions','click');
+  assert.equal(ui.nodes.conditionExamplesDialog.open,true);
+  const examples=ui.nodes.conditionExamplesList.children;
+  assert.deepEqual(examples.map(n=>n.children[0].textContent),conditionPresets(41).map(p=>p.title));
+  assert(examples.every(n=>n.children.length===2&&n.children[1].tag==='ul'));
+  assert.deepEqual(ui.formData().conditions,before);
+  assert.deepEqual(ui.points(),['7','20']);
+  ui.fire('closeConditionExamples','click');
+  assert.equal(ui.nodes.conditionExamplesDialog.open,false);
 });
 test('目安語数の下限と10語刻みはHTMLと生成側で一致する',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -93,30 +133,44 @@ test('指示文の個別表示は設けず、出力形式の既定値はWordと�
  assert.doesNotMatch(html,/previewPrompt|previewPanel|指示文を表示/);
  assert.doesNotMatch(site,/previewPrompt|previewPanel/);
  assert.match(html,/name="outputMode" type="radio" value="word" checked/);
- assert.match(html,/value="screen"><span><strong>画面表示のみ<\/strong>/);
+ assert.match(html,/value="screen"\s*>\s*<span>\s*<strong>画面表示のみ<\/strong>/);
 });
 
-test('特別減点の減点幅の例示は半角数字と入力値と同じ色を使用する',()=>{
-  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
-  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-  assert.match(site,/input\.placeholder=points>0\?String\(points\):''/);
-  assert.doesNotMatch(site,/point\.placeholder='[0-9０-９]+'/);
-  for(const source of [html,css])assert.match(source,/\.condition-points::placeholder\{color:var\(--ink\);opacity:1\}/);
-  assert.match(html,/src="\.\/site\.mjs\?v=20261203-zero1"/);
-});
-
-test('満点の半分を5点刻みで切り下げ、例示にも使用する',()=>{
-  for(const [max,expected] of [[100,50],[75,35],[55,25],[50,25],[45,20],[40,20],[35,15],[30,15],[21,10],[19,5],[10,5],[9,0],[1,0]]){
-    assert.equal(suggestedDeduction(max),expected);
-    assert.equal(suggestedDeduction(String(max)),expected);
-    assert.deepEqual(exampleConditions(max).map(item=>item.points),expected?[expected,expected]:[]);
-    if(expected)assert.match(buildPrompt({...example,maxScore:max,conditions:exampleConditions(max)},clinic),new RegExp('内容面で－'+expected+'点'));
+test('未記載項目の減点幅は仮表示でなく半角整数の入力値であり１点ずつ変更可能',()=>{
+  const ui=missingConditionUI('opinion','41');
+  assert.deepEqual(ui.points(),['21','20']);
+  for(const row of ui.rows()){
+    const input=row.querySelector('.condition-points');
+    assert.equal(input.type,'number');
+    assert.equal(input.step,'1');
+    assert.equal(input.min,'0');
+    assert.equal(input.max,'1000');
+    assert.match(input.value,/^\d+$/);
   }
-  for(const invalid of ['',0,1001,NaN,50.5])assert.equal(suggestedDeduction(invalid),0);
-  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
-  assert.match(site,/syncInvalidAnswerPenalty\(\);syncSuggestedDeduction\(\)/);
-  assert.match(site,/append\(group\);syncSuggestedDeduction\(\)/);
+  ui.nodes.maxScore.value='50';ui.fire('maxScore','input');
+  assert.deepEqual(ui.points(),['25','25']);
+  const input=ui.rows()[0].querySelector('.condition-points');
+  input.value='17';input.dispatchEvent({type:'input'});
+  assert.deepEqual(ui.points(),['17','25']);
+  ui.fire('addCondition','click');
+  assert.deepEqual(ui.points(),['17','17','16']);
+});
+
+test('一律減点の半分は５点刻み、未記載項目の減点は整数で均等配分する',()=>{
+  for(const [max,half,first,second] of [[100,50,50,50],[75,35,38,37],[55,25,28,27],[50,25,25,25],[45,20,23,22],[40,20,20,20],[35,15,18,17],[30,15,15,15],[21,10,11,10],[19,5,10,9],[10,5,5,5],[9,0,5,4],[1,0,1,0]]){
+    assert.equal(suggestedDeduction(max),half);
+    assert.equal(suggestedDeduction(String(max)),half);
+    const conditions=exampleConditions(max);
+    assert.deepEqual(conditions.map(item=>item.points),[first,second]);
+    const prompt=buildPrompt({...example,maxScore:max,conditions},clinic);
+    assert(prompt.includes('「長所の記述」が実質的に欠けている場合，内容面で－'+first+'点'));
+    assert(prompt.includes('「短所の記述」が実質的に欠けている場合，内容面で－'+second+'点'));
+    if(second===0)assert(prompt.includes('この項目による減点なし'));
+  }
+  for(const invalid of ['',0,1001,NaN,50.5]){
+    assert.equal(suggestedDeduction(invalid),0);
+    assert.deepEqual(exampleConditions(invalid),[]);
+  }
 });
 
 test('設定例は3種類、図表は概要と3項目の変化を示す',()=>{
@@ -124,12 +178,13 @@ test('設定例は3種類、図表は概要と3項目の変化を示す',()=>{
   assert.deepEqual(presets.map(p=>p.title),['長所と短所を述べる問題','理由を２つ述べる問題','図表を説明する問題']);
   assert.deepEqual(presets[0].items,exampleConditions(50));
   assert.deepEqual(presets[1].items.map(x=>x.points),[25,25]);
-  assert.deepEqual(presets[2].items,[{label:'図表が表す内容の説明',points:10},...['１','２','３'].map(n=>({label:'項目'+n+'「　　　　　」の変化の説明',points:15}))]);
+  assert.deepEqual(presets[2].items,[{label:'図表が表す内容の説明',points:13},...['１','２','３'].map((n,i)=>({label:'項目'+n+'「　　　　　」の変化の説明',points:i===0?13:12}))]);
   assert.deepEqual(conditionPresets(40).map(p=>p.items.map(x=>x.points)),[[20,20],[20,20],[10,10,10,10]]);
   assert.deepEqual(conditionPresets(),conditionPresets(40));
-  assert.deepEqual(conditionPresets(30).map(p=>p.items.map(x=>x.points)),[[15,15],[15,15],[5,10,10,10]]);
-  assert.deepEqual(conditionPresets(100).map(p=>p.items.map(x=>x.points)),[[50,50],[50,50],[25,30,30,30]]);
+  assert.deepEqual(conditionPresets(30).map(p=>p.items.map(x=>x.points)),[[15,15],[15,15],[8,8,7,7]]);
+  assert.deepEqual(conditionPresets(100).map(p=>p.items.map(x=>x.points)),[[50,50],[50,50],[25,25,25,25]]);
   assert(conditionPresets(0).every(p=>p.items.every(x=>x.points===0)));
+  for(const max of [1,30,40,41,50,75,100,1000])for(const p of conditionPresets(max))assert.equal(p.items.reduce((sum,x)=>sum+x.points,0),max);
 });
 
 test('分類別の内容面減点は既存の規定の点数だけを置換する',()=>{
@@ -185,13 +240,23 @@ test('分類別減点の初期値は満点の半分・3分の1を5点刻みで�
 test('減点条件の3項目は指定の詳細文言を表示する',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
-  for(const label of ["「事実に反する」「根拠に乏しい」「内容が不適切・稚拙」「具体例・理由が不適切」「矛盾がある」といった不自然・不適切な箇所を含むもの","「趣旨が不明確」「テーマとの関連が不明確」など、不明瞭な箇所を含むもの","※「明らかに英文が成立していない記述」や「語彙や構文などの重大な誤りのために趣旨が不明確な記述」が含まれるものを含む","「自明・不要なことがら」「重複したことがら」など、明らかに冗長な内容を含むもの"])assert(html.includes(label));
+  for(const label of ["「事実に反する」「根拠に乏しい」「内容が不適切・稚拙」「具体例・理由が不適切」「矛盾がある」といった不自然・不適切な箇所を含む場合","「趣旨が不明確」「テーマとの関連が不明確」など、不明瞭な箇所を含む場合","※「明らかに英文が成立していない記述」や「語彙や構文などの重大な誤りのために趣旨が不明確な記述」があるものを含む","「自明・不要なことがら」「重複したことがら」など、明らかに冗長な内容を含む場合"])assert(html.includes(label));
   assert.match(site,/el\('contentPenaltyBField'\)\.hidden=chart/);
 });
 
-test('追加の減点条件は最初から2行、未使用の空欄は採点対象外',()=>{
-  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
-  assert.match(site,/el\('addCondition'\)\.addEventListener\('click',\(\)=>addCondition\(\)\);\s*addCondition\(\);\s*addCondition\(\);/);
+test('未記載項目の初期値は分類①③で２行、分類②で３行、未使用行は採点対象外',()=>{
+  for(const [kind,expected] of [['opinion',['21','20']],['chart',['14','14','13']],['task',['21','20']]]){
+    const ui=missingConditionUI(kind,'41');
+    assert.deepEqual(ui.points(),expected);
+    assert.deepEqual(ui.formData().conditions,[]);
+    ui.rows()[0].querySelector('.condition-label').value='必須項目';
+    assert.deepEqual(ui.formData().conditions,[{label:'必須項目',points:expected[0]}]);
+  }
+  const ui=missingConditionUI('opinion','40');
+  ui.rows()[0].querySelector('.condition-label').value='図表の主体';
+  ui.nodes.kind.value='chart';ui.fire('kind','change');
+  assert.deepEqual(ui.points(),['14','13','13']);
+  assert.deepEqual(ui.formData().conditions,[{label:'図表の主体',points:'14'}]);
   assert.deepEqual(parseConditions([{label:'',points:''},{label:'',points:''}]),[]);
 });
 
@@ -199,7 +264,7 @@ test('そのほかの特別な指示は減点条件の下に配置し、入力�
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
   assert(html.indexOf('id="customNotesField"')>html.indexOf('id="addCondition"'));
-  assert.match(html,/ここまでの項目でカバーできなかった内容を入力してください。/);
+  assert.match(html,/ここまでの項目でカバーできなかった内容があれば入力してください。/);
   assert.match(site,/customNotes:el\('customNotes'\)\.value/);
   for(const customNotes of ['', '   '])assert.doesNotMatch(buildPrompt({...example,customNotes},clinic),/【そのほかの特別な指示】/);
   const note='１段落で記述すること。違反は－５点。';
@@ -218,12 +283,21 @@ test('課題の遂行の説明はその分類を選んだ場合だけ表示す�
   assert.match(site,/syncContentPenalties\(\);syncTaskKindNote\(\)/);
 });
 
-test('追加の減点条件は追加・削除時に全角の連番を振り直す',()=>{
-  const site=fs.readFileSync(new URL('../site.mjs',import.meta.url),'utf8');
-  assert.match(site,/const number=fullwidthDigits\(index\+1\)/);
-  assert.match(site,/textContent='未記載の場合に減点する項目'\+number/);
-  assert.match(site,/group\.remove\(\);renumberConditions\(\)/);
-  assert.match(site,/append\(group\);syncSuggestedDeduction\(\);renumberConditions\(\)/);
+test('追加・削除時に全角連番・削除ボタンの名前・減点幅を実際に更新する',()=>{
+  const ui=missingConditionUI('opinion','41');
+  const names=()=>ui.rows().map(r=>r.querySelector('.condition-number').textContent);
+  const labels=()=>ui.rows().map(r=>r.querySelector('.remove').attrs['aria-label']);
+  assert.deepEqual(names(),['未記載の場合に減点する項目１','未記載の場合に減点する項目２']);
+  ui.rows()[1].querySelector('.condition-label').value='短所';
+  ui.fire('addCondition','click');
+  assert.deepEqual(names(),['未記載の場合に減点する項目１','未記載の場合に減点する項目２','未記載の場合に減点する項目３']);
+  assert.deepEqual(labels(),['項目１を削除','項目２を削除','項目３を削除']);
+  assert.deepEqual(ui.points(),['14','14','13']);
+  ui.rows()[0].querySelector('.remove').dispatchEvent({type:'click'});
+  assert.deepEqual(names(),['未記載の場合に減点する項目１','未記載の場合に減点する項目２']);
+  assert.deepEqual(labels(),['項目１を削除','項目２を削除']);
+  assert.deepEqual(ui.points(),['21','20']);
+  assert.deepEqual(ui.formData().conditions,[{label:'短所',points:'21'}]);
 });
 
 test('図表では明白な誤認の一律減点を廃止し、個別項目で評価する',()=>{
