@@ -1,0 +1,57 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const engine=process.argv[2]||"chromium",pw=require("playwright");
+const root=path.resolve(__dirname,"..");
+(async()=>{
+ const server=http.createServer((req,res)=>{
+   try{
+     const url=new URL(req.url,"http://localhost");
+     let p=path.resolve(root,"."+decodeURIComponent(url.pathname));if(p!==root&&!p.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+     if(fs.statSync(p).isDirectory())p=path.join(p,"index.html");
+     const type=({".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json",".css":"text/css; charset=utf-8",".png":"image/png"})[path.extname(p)]||"application/octet-stream";
+     res.writeHead(200,{"Content-Type":type,"Cache-Control":"no-store"});res.end(fs.readFileSync(p));
+   }catch(_){res.writeHead(404).end();}
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const url="http://127.0.0.1:"+server.address().port+"/";
+ const browser=await pw[engine].launch({headless:true});
+ try{
+  const context=await browser.newContext({viewport:{width:820,height:1180}});
+  await context.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/,r=>r.abort());
+  let page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(String(e)));
+  const open=async()=>{await page.goto(url);await page.locator("#clearDraft").waitFor();};
+  const reload=async()=>{await page.reload();await page.locator("#clearDraft").waitFor();};
+  const check=(n,v)=>page.locator('input[name="'+n+'"][value="'+v+'"]').check();
+  const checked=async(n,v)=>assert(await page.locator('input[name="'+n+'"][value="'+v+'"]').isChecked(),n);
+  const fill=(id,v)=>page.locator("#"+id).fill(v);
+  const val=async(id,v)=>assert.equal(await page.locator("#"+id).inputValue(),v,id);
+  const clear=async(accept)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator("#clearDraft").click();};
+  await open();
+  await check("problemMode","text");await check("answerMode","text");
+  await page.locator("#kind").selectOption("chart");await fill("maxScore","41");
+  await fill("problemText","図表の問題");await fill("answerText","My answer.");
+  await fill("customNotes","個別の指示");
+  const labels=page.locator(".condition-label"),points=page.locator(".condition-points");
+  assert.equal(await labels.count(),3);
+  await labels.nth(0).fill("項目A");await labels.nth(1).fill("項目B");
+  await page.locator("#addCondition").click();
+  assert.equal(await labels.count(),4);
+  await labels.nth(3).fill("項目D");await points.nth(0).fill("7");
+  await fill("contentPenaltyC","9");await check("outputMode","both");
+  const scoredValues=await points.evaluateAll(es=>es.map(e=>e.value));
+  await reload();await val("problemText","図表の問題");await val("answerText","My answer.");await val("customNotes","個別の指示");await val("kind","chart");await val("maxScore","41");await val("contentPenaltyC","9");
+  assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["項目A","項目B","","項目D"]);assert.deepEqual(await points.evaluateAll(es=>es.map(e=>e.value)),scoredValues);await checked("outputMode","both");
+  await page.locator("#zeroScore").click();const feedback=page.locator(".feedback-condition-label");
+  await feedback.nth(0).fill("条件A");await page.locator("#addFeedbackCondition").click();await feedback.nth(2).fill("条件C");
+  await page.locator("#feedbackC").uncheck();
+  await reload();await val("maxScore","0");assert.deepEqual(await feedback.evaluateAll(es=>es.map(e=>e.value)),["条件A","","条件C"]);assert.equal(await page.locator("#feedbackC").isChecked(),false);
+  assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["項目A","項目B","","項目D"]);
+  await clear(false);await val("answerText","My answer.");
+  await clear(true);await reload();await val("answerText","");await val("problemText","");await val("customNotes","");await val("maxScore","0");await val("kind","chart");await checked("outputMode","both");
+  assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["","","",""]);assert.deepEqual(await feedback.evaluateAll(es=>es.map(e=>e.value)),["","",""]);
+
+  assert.deepEqual(errors,[]);
+  console.log("Standalone draft persistence "+engine+": PASS");
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e.stack||String(e));process.exitCode=1;});
