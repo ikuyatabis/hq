@@ -20,16 +20,22 @@ const root=path.resolve(__dirname,"..");
   await context.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/,r=>r.abort());
   let page=await context.newPage(),errors=[];
   page.on("pageerror",e=>errors.push(String(e)));
-  const open=async()=>{await page.goto(url);await page.locator("#clearDraft").waitFor();};
+  const open=async()=>{await page.goto(url);await page.locator("#clearDraft").waitFor();await page.locator("#clearDraftTop").waitFor();
+    const layout=await page.evaluate(()=>{
+      const top=document.querySelector(".lab-draft-top-card"),button=document.getElementById("clearDraftTop");
+      return {first:[...top.parentElement.children].filter(e=>e.matches(".panel"))[0]===top,label:button.textContent,weight:getComputedStyle(button).fontWeight,count:document.querySelectorAll("#clearDraftTop").length};
+    });
+    assert.deepEqual(layout,{first:true,label:"入力内容をクリアする",weight:"700",count:1});
+  };
   const reload=async()=>{await page.reload();await page.locator("#clearDraft").waitFor();};
   const check=(n,v)=>page.locator('input[name="'+n+'"][value="'+v+'"]').check();
   const checked=async(n,v)=>assert(await page.locator('input[name="'+n+'"][value="'+v+'"]').isChecked(),n);
   const fill=(id,v)=>page.locator("#"+id).fill(v);
   const val=async(id,v)=>assert.equal(await page.locator("#"+id).inputValue(),v,id);
-  const clear=async(accept)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator("#clearDraft").click();};
+  const clear=async(accept,top=false)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator(top?"#clearDraftTop":"#clearDraft").click();};
   const checkDraftLayout=async(compact)=>{
     const layout=await page.evaluate(()=>{
-      const button=document.getElementById("clearDraft"),hint=document.querySelector(".lab-draft-hint");
+      const button=document.getElementById("clearDraft"),hint=button.closest(".lab-draft-actions").querySelector(".lab-draft-hint");
       const style=e=>{const s=getComputedStyle(e);return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight]};
       const message=document.getElementById("feedback")||document.getElementById("actionMessage");
       return {button:style(button),hint:style(hint),padding:getComputedStyle(button).paddingBottom,
@@ -62,10 +68,11 @@ const root=path.resolve(__dirname,"..");
   await page.locator("#feedbackC").uncheck();
   await reload();await val("maxScore","0");assert.deepEqual(await feedback.evaluateAll(es=>es.map(e=>e.value)),["条件A","","条件C"]);assert.equal(await page.locator("#feedbackC").isChecked(),false);
   assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["項目A","項目B","","項目D"]);
-  await clear(false);await val("answerText","My answer.");
-  await clear(true);await reload();await val("answerText","");await val("problemText","");await val("customNotes","");await val("maxScore","0");await val("kind","chart");await checked("outputMode","both");
+  await clear(false,true);await val("answerText","My answer.");
+  await clear(true,true);await reload();await val("answerText","");await val("problemText","");await val("customNotes","");await val("maxScore","0");await val("kind","chart");await checked("outputMode","both");
   assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["","","",""]);assert.deepEqual(await feedback.evaluateAll(es=>es.map(e=>e.value)),["","",""]);
 
+  await fill("answerText","New draft.");await clear(true);await reload();await val("answerText","");
   assert.deepEqual(errors,[]);
   console.log("Standalone draft persistence "+engine+": PASS");
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
