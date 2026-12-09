@@ -288,3 +288,47 @@ el('gradingForm').addEventListener('submit',async e=>{
   }
 });
 loadClinic();
+
+if(typeof LabDraft!=="undefined")LabDraft.mount({
+  id:"hq",anchor:"#launch",
+  captureExtra:()=>({
+    scored:conditionRows().map(row=>({
+      label:row.querySelector(".condition-label").value,
+      points:row.querySelector(".condition-points").value,
+      automatic:row.querySelector(".condition-points").dataset.automatic==="true"
+    })),
+    feedback:[...el("feedbackConditionList").querySelectorAll(".feedback-condition-label")].map(e=>e.value)
+  }),
+  restore(state,api){
+    api.apply(state.fields);
+    for(const name of ["problemMode","answerMode","wordMode"]){
+      const input=document.querySelector('input[name="'+name+'"]:checked');
+      if(input)api.event(input,"change");
+    }
+    api.event(el("kind"),"change");api.event(el("maxScore"),"input");
+    const extra=state.extra||{};
+    if(Array.isArray(extra.scored)&&extra.scored.length<=1000){
+      el("conditionList").replaceChildren();
+      for(const entry of extra.scored){
+        if(!entry||typeof entry.label!=="string"||typeof entry.points!=="string")continue;
+        addCondition(entry.label,entry.points,false);
+        conditionRows().at(-1).querySelector(".condition-points").dataset.automatic=entry.automatic===true?"true":"false";
+      }
+    }
+    if(Array.isArray(extra.feedback)&&extra.feedback.length<=1000){
+      el("feedbackConditionList").replaceChildren();
+      for(const label of extra.feedback)if(typeof label==="string")addFeedbackCondition(label);
+    }
+    api.apply(state.fields); // restore manual fixed deductions after maximum-linked defaults
+    api.event(el("answerText"),"input");
+    renumberConditions();renumberFeedbackConditions();
+  },
+  clear(api){
+    for(const row of conditionRows()){
+      row.querySelector(".condition-label").value="";
+      row.querySelector(".condition-points").dataset.automatic="true";
+    }
+    for(const input of el("feedbackConditionList").querySelectorAll(".feedback-condition-label"))input.value="";
+    api.event(el("answerText"),"input");
+  }
+});
