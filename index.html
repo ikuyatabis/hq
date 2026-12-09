@@ -254,6 +254,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
 .action-panel p:not(.action-message){font-size:.84rem;color:var(--sub);margin:8px 0}
 .primary:disabled{opacity:.55;cursor:not-allowed}
 .action-message{white-space:pre-wrap;font-weight:700;margin:13px 0}
+.action-message:empty{margin:0}
 .action-message.error{color:var(--alert)}
 #manualPanel label{font-family:var(--font-serif);font-weight:700;display:block;margin:0 0 8px;font-size:.94rem}
 #manualPrompt{min-height:110px;font-size:.81rem}
@@ -265,7 +266,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
   .condition .remove{width:30px}
 }
   </style>
-  <script src="./draft-storage.js?v=1"></script>
+  <script src="./draft-storage.js?v=2"></script>
   <script type="module" src="./site.mjs?v=20261209-draft1"></script>
 </head>
 <body>

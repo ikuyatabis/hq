@@ -27,7 +27,19 @@ const root=path.resolve(__dirname,"..");
   const fill=(id,v)=>page.locator("#"+id).fill(v);
   const val=async(id,v)=>assert.equal(await page.locator("#"+id).inputValue(),v,id);
   const clear=async(accept)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator("#clearDraft").click();};
-  await open();
+  const checkDraftLayout=async(compact)=>{
+    const layout=await page.evaluate(()=>{
+      const button=document.getElementById("clearDraft"),hint=document.querySelector(".lab-draft-hint");
+      const style=e=>{const s=getComputedStyle(e);return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight]};
+      const message=document.getElementById("feedback")||document.getElementById("actionMessage");
+      return {button:style(button),hint:style(hint),padding:getComputedStyle(button).paddingBottom,
+        margin:message&&message.textContent===""?[getComputedStyle(message).marginTop,getComputedStyle(message).marginBottom]:null};
+    });
+    assert.deepEqual(layout.button,layout.hint,"Clear button and save hint typography");
+    assert.equal(layout.padding,compact?"4px":"8px","Clear button padding");
+    if(compact&&layout.margin)assert.deepEqual(layout.margin,["0px","0px"],"No blank feedback margin");
+  };
+  await open();await checkDraftLayout(true);
   await check("problemMode","text");await check("answerMode","text");
   await page.locator("#kind").selectOption("chart");await fill("maxScore","41");
   await fill("problemText","図表の問題");await fill("answerText","My answer.");
