@@ -322,13 +322,5 @@ if(typeof LabDraft!=="undefined")LabDraft.mount({
     api.apply(state.fields); // restore manual fixed deductions after maximum-linked defaults
     api.event(el("answerText"),"input");
     renumberConditions();renumberFeedbackConditions();
-  },
-  clear(api){
-    for(const row of conditionRows()){
-      row.querySelector(".condition-label").value="";
-      row.querySelector(".condition-points").dataset.automatic="true";
-    }
-    for(const input of el("feedbackConditionList").querySelectorAll(".feedback-condition-label"))input.value="";
-    api.event(el("answerText"),"input");
   }
 });

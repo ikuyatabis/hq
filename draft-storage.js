@@ -32,20 +32,18 @@
       for(const el of [...radios.filter(e=>e.checked),...others.filter(e=>e.tagName==="SELECT"||e.type==="checkbox")])event(el,"change");
       for(const el of others.filter(e=>e.tagName==="TEXTAREA"||["text","number","search","tel","url","email"].includes(e.type)))event(el,"input");
     }
-    function clearText(){
-      for(const el of others)if(el.tagName==="TEXTAREA"||["text","search","tel","url","email"].includes(el.type))el.value="";
-    }
-    return {capture,apply,notify,clearText,event};
+    return {capture,apply,notify,event};
   }
   function mount(options){
     const key=prefix+options.id,api=fieldsApi(options.exclude||(()=>false));
+    const initialFields=api.capture();
     const anchor=typeof options.anchor==="string"?document.querySelector(options.anchor):options.anchor;
     if(!anchor)throw Error("Draft clear anchor missing: "+options.id);
     const row=document.createElement("div");row.className="lab-draft-actions";
     row.style.cssText="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0";
     const status=document.createElement("span");status.setAttribute("role","status");status.style.cssText="font-size:.78rem;color:#a34526;overflow-wrap:anywhere;max-width:100%";status.hidden=true;
     const button=document.createElement("button");button.id="clearDraft";button.type="button";button.textContent="入力内容をクリアする";
-    button.title="このブラウザに保存した入力内容も消去します。";
+    button.title="入力内容と設定を初期状態に戻し、このブラウザに保存した内容も消去します。";
     button.style.cssText="appearance:none;background:transparent;color:inherit;border:0;box-shadow:none;padding:8px 0;min-height:32px;min-width:0;width:auto;font-family:inherit;font-size:.78rem;font-weight:700;text-decoration:underline;cursor:pointer;line-height:inherit";
     const hint=document.createElement("span");hint.className="lab-draft-hint";hint.textContent="入力内容はこのブラウザに自動保存されます。共用端末では利用後にクリアしてください。";hint.style.cssText="font-size:.78rem;color:inherit;opacity:.8;flex:1;min-width:0;overflow-wrap:anywhere";
     if(!["ito","buncan","mita"].includes(options.id)){
@@ -78,11 +76,6 @@
     try{storage=global.localStorage;lastRaw=storage.getItem(key);}
     catch(_){storage=null;notice("この環境では入力内容を自動保存できません。");}
     function snapshot(){return {fields:api.capture(),extra:options.captureExtra?options.captureExtra():null};}
-    function clearGenerated(){
-      for(const id of ["manual","manualPrompt"]){const e=document.getElementById(id);if(e)e.value="";}
-      for(const id of ["manualBox","manualPanel"]){const e=document.getElementById(id);if(e){if(id==="manualBox")e.style.display="none";else e.hidden=true;}}
-      for(const id of ["feedback","actionMessage"]){const e=document.getElementById(id);if(e)e.textContent="";}
-    }
     function conflict(){blocked=true;notice("別のタブで保存内容が変更されました。この画面の変更は自動保存されません。必要な内容を控えてから再読み込みしてください。");}
     function persist(force=false){
       if(restoring||blocked||!storage)return false;
@@ -117,16 +110,22 @@
     global.addEventListener("storage",e=>{try{if(storage&&(e.key===key||e.key===null)&&storage.getItem(key)!==lastRaw)conflict();}catch(_){notice("保存内容を確認できません。");}});
     function clearDraft(){
       if(blocked){notice("別のタブで保存内容が変更されています。再読み込みしてから消去してください。");return;}
-      if(!global.confirm("入力内容を消去しますか？\n消去した内容は復元できません。"))return;
-      // Check before clearing so an old tab cannot overwrite a newer draft.
-      if(storage){try{if(storage.getItem(key)!==lastRaw){conflict();return;}}catch(_){notice("保存内容の確認ができません。");return;}}
-      restoring=true;
-      try{api.clearText();if(options.clear)options.clear(api);else api.notify();clearGenerated();}
-      finally{restoring=false;}
-      if(!persist(true)&&storage&&!blocked){
-        // Do not leave old sensitive text behind if rewriting a cleared draft fails.
-        try{if(storage.getItem(key)===lastRaw){storage.removeItem(key);lastRaw=null;lastState=null;options.afterSave?.();notice("入力内容を消去しましたが、設定を保存できませんでした。");}}catch(_){notice("保存内容の消去を確認できません。ブラウザのサイトデータを確認してください。");}
+      if(!global.confirm("入力内容と設定を初期状態に戻しますか？\n消去した内容は復元できません。"))return;
+      // Delete only this content's draft; a stale tab must not overwrite a newer one.
+      if(storage){
+        try{
+          if(storage.getItem(key)!==lastRaw){conflict();return;}
+          options.clearLegacy?.();
+          storage.removeItem(key);
+          if(storage.getItem(key)!==null)throw Error("Draft removal failed");
+        }catch(_){notice("保存内容を消去できませんでした。ブラウザのサイトデータを確認してください。");return;}
       }
+      // Prevent click/pagehide and late asynchronous input from restoring the old draft.
+      restoring=true;
+      lastRaw=null;lastState=null;
+      api.apply(initialFields);
+      global.scrollTo(0,0);
+      global.location.reload();
     }
     button.addEventListener("click",clearDraft);
     topButton?.addEventListener("click",clearDraft);

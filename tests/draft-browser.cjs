@@ -32,7 +32,18 @@ const root=path.resolve(__dirname,"..");
   const checked=async(n,v)=>assert(await page.locator('input[name="'+n+'"][value="'+v+'"]').isChecked(),n);
   const fill=(id,v)=>page.locator("#"+id).fill(v);
   const val=async(id,v)=>assert.equal(await page.locator("#"+id).inputValue(),v,id);
-  const clear=async(accept,top=false)=>{page.once("dialog",d=>accept?d.accept():d.dismiss());await page.locator(top?"#clearDraftTop":"#clearDraft").click();};
+  const clear=async(accept,top=false)=>{
+    page.once("dialog",d=>accept?d.accept():d.dismiss());
+    const button=page.locator(top?"#clearDraftTop":"#clearDraft");
+    if(accept){await Promise.all([page.waitForNavigation({waitUntil:"load"}),button.click()]);await page.locator("#clearDraft").waitFor();}
+    else await button.click();
+  };
+  const snapshot=()=>page.evaluate(()=>[...document.querySelectorAll("input,textarea,select")].filter(e=>!e.readOnly&&!["file","password","hidden","button","submit","reset"].includes(e.type)).map(e=>[e.id,e.name,e.type,e.value,["radio","checkbox"].includes(e.type)?e.checked:null]));
+  const initial=async(baseline)=>{
+    assert.deepEqual(await snapshot(),baseline,"All HQ controls and dynamic rows reset");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("shibata-lab:draft:v1:hq")),null,"Saved HQ draft removed");
+    await val("maxScore","40");await checked("outputMode","word");
+  };
   const checkDraftLayout=async(compact)=>{
     const layout=await page.evaluate(()=>{
       const button=document.getElementById("clearDraft"),hint=button.closest(".lab-draft-actions").querySelector(".lab-draft-hint");
@@ -48,7 +59,7 @@ const root=path.resolve(__dirname,"..");
     if(compact)assert.equal(layout.panelPadding,"14px","Compact panel bottom padding");
     if(compact&&layout.margin)assert.deepEqual(layout.margin,["0px","0px"],"No blank feedback margin");
   };
-  await open();await checkDraftLayout(true);
+  await open();const baseline=await snapshot();await checkDraftLayout(true);
   await check("problemMode","text");await check("answerMode","text");
   await page.locator("#kind").selectOption("chart");await fill("maxScore","41");
   await fill("problemText","図表の問題");await fill("answerText","My answer.");
@@ -69,10 +80,11 @@ const root=path.resolve(__dirname,"..");
   await reload();await val("maxScore","0");assert.deepEqual(await feedback.evaluateAll(es=>es.map(e=>e.value)),["条件A","","条件C"]);assert.equal(await page.locator("#feedbackC").isChecked(),false);
   assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["項目A","項目B","","項目D"]);
   await clear(false,true);await val("answerText","My answer.");
-  await clear(true,true);await reload();await val("answerText","");await val("problemText","");await val("customNotes","");await val("maxScore","0");await val("kind","chart");await checked("outputMode","both");
-  assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["","","",""]);assert.deepEqual(await feedback.evaluateAll(es=>es.map(e=>e.value)),["","",""]);
-
-  await fill("answerText","New draft.");await clear(true);await reload();await val("answerText","");
+  await val("maxScore","0");await val("kind","chart");await checked("outputMode","both");
+  await clear(true,true);await initial(baseline);await reload();await initial(baseline);
+  await check("answerMode","text");await fill("answerText","New draft.");
+  await page.locator("#zeroScore").click();await val("maxScore","0");
+  await clear(true);await initial(baseline);await reload();await initial(baseline);
   assert.deepEqual(errors,[]);
   console.log("Standalone draft persistence "+engine+": PASS");
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
