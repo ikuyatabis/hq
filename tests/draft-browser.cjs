@@ -38,9 +38,15 @@ const root=path.resolve(__dirname,"..");
     if(accept){await Promise.all([page.waitForNavigation({waitUntil:"load"}),button.click()]);await page.locator("#clearDraft").waitFor();}
     else await button.click();
   };
+  const savedState=async(present)=>{
+    const labels=page.locator(".lab-draft-saved");
+    assert.equal(await labels.count(),2);
+    for(let i=0;i<2;i++){assert.equal(await labels.nth(i).textContent(),"保存済みの入力内容があります");assert.equal(await labels.nth(i).isVisible(),present);}
+    for(const id of ["clearDraft","clearDraftTop"]){const b=page.locator("#"+id);assert(await b.isEnabled());assert.equal(await b.evaluate(e=>getComputedStyle(e).opacity),present?"1":"0.45");}
+  };
   const snapshot=()=>page.evaluate(()=>[...document.querySelectorAll("input,textarea,select")].filter(e=>!e.readOnly&&!["file","password","hidden","button","submit","reset"].includes(e.type)).map(e=>[e.id,e.name,e.type,e.value,["radio","checkbox"].includes(e.type)?e.checked:null]));
   const initial=async(baseline)=>{
-    assert.deepEqual(await snapshot(),baseline,"All HQ controls and dynamic rows reset");
+    await savedState(false);assert.deepEqual(await snapshot(),baseline,"All HQ controls and dynamic rows reset");
     assert.equal(await page.evaluate(()=>localStorage.getItem("shibata-lab:draft:v1:hq")),null,"Saved HQ draft removed");
     await val("maxScore","40");await checked("outputMode","word");
   };
@@ -59,7 +65,7 @@ const root=path.resolve(__dirname,"..");
     if(compact)assert.equal(layout.panelPadding,"14px","Compact panel bottom padding");
     if(compact&&layout.margin)assert.deepEqual(layout.margin,["0px","0px"],"No blank feedback margin");
   };
-  await open();const baseline=await snapshot();await checkDraftLayout(true);
+  await open();await savedState(false);await clear(false,true);await savedState(false);const baseline=await snapshot();await checkDraftLayout(true);
   await check("problemMode","text");await check("answerMode","text");
   await page.locator("#kind").selectOption("chart");await fill("maxScore","41");
   await fill("problemText","図表の問題");await fill("answerText","My answer.");
@@ -72,7 +78,7 @@ const root=path.resolve(__dirname,"..");
   await labels.nth(3).fill("項目D");await points.nth(0).fill("7");
   await fill("contentPenaltyC","9");await check("outputMode","both");
   const scoredValues=await points.evaluateAll(es=>es.map(e=>e.value));
-  await reload();await val("problemText","図表の問題");await val("answerText","My answer.");await val("customNotes","個別の指示");await val("kind","chart");await val("maxScore","41");await val("contentPenaltyC","9");
+  await savedState(true);await reload();await savedState(true);await val("problemText","図表の問題");await val("answerText","My answer.");await val("customNotes","個別の指示");await val("kind","chart");await val("maxScore","41");await val("contentPenaltyC","9");
   assert.deepEqual(await labels.evaluateAll(es=>es.map(e=>e.value)),["項目A","項目B","","項目D"]);assert.deepEqual(await points.evaluateAll(es=>es.map(e=>e.value)),scoredValues);await checked("outputMode","both");
   await page.locator("#zeroScore").click();const feedback=page.locator(".feedback-condition-label");
   await feedback.nth(0).fill("条件A");await page.locator("#addFeedbackCondition").click();await feedback.nth(2).fill("条件C");

@@ -51,10 +51,11 @@
       const panel=anchor.closest(".panel");
       if(panel)panel.style.paddingBottom="14px";
     }
-    row.append(hint,status,button);anchor.insertAdjacentElement("afterend",row);
+    const saved=document.createElement("span");saved.className="lab-draft-saved";saved.textContent="保存済みの入力内容があります";saved.style.cssText="font-size:.78rem;color:inherit;opacity:.8;overflow-wrap:anywhere";saved.hidden=true;
+    row.append(hint,status,saved,button);anchor.insertAdjacentElement("afterend",row);
     // Provide the same clear action before the first input card, even with no problem selected.
     const first=document.querySelector(["ito","buncan"].includes(options.id)?".sheet-wrap .controls":".sheet-wrap .panel");
-    let topButton=null,topStatus=null;
+    let topButton=null,topStatus=null,topSaved=null;
     if(first){
       const card=document.createElement("section");
       card.className=(first.classList.contains("controls")?"controls":"panel")+" lab-draft-top-card";
@@ -65,6 +66,7 @@
       topRow.style.justifyContent="center";
       topRow.querySelector(".lab-draft-hint").remove();
       topButton=topRow.querySelector("button");topButton.id="clearDraftTop";topButton.style.padding="4px 0";topButton.style.fontWeight="400";
+      topSaved=topRow.querySelector(".lab-draft-saved");
       topStatus=topRow.querySelector('[role="status"]');
       topStatus.style.textAlign="center";
       card.append(topRow,topStatus);first.insertAdjacentElement("beforebegin",card);
@@ -75,6 +77,12 @@
     let storage=null,lastRaw=null,lastState=null,restoring=true,blocked=false;
     try{storage=global.localStorage;lastRaw=storage.getItem(key);}
     catch(_){storage=null;notice("この環境では入力内容を自動保存できません。");}
+    function updateSaved(){
+      let present=false;
+      try{const raw=storage?.getItem(key);const state=raw?JSON.parse(raw):null;present=record(state)&&record(state.fields);}catch(_){}
+      for(const el of [saved,topSaved])if(el)el.hidden=!present;
+      for(const el of [button,topButton])if(el)el.style.opacity=present?"1":".45";
+    }
     function snapshot(){return {fields:api.capture(),extra:options.captureExtra?options.captureExtra():null};}
     function conflict(){blocked=true;notice("別のタブで保存内容が変更されました。この画面の変更は自動保存されません。必要な内容を控えてから再読み込みしてください。");}
     function persist(force=false){
@@ -85,7 +93,7 @@
         if(storage.getItem(key)!==lastRaw){conflict();return false;}
         storage.setItem(key,next);lastRaw=next;lastState=next;
         if(options.afterSave)options.afterSave();
-        notice("");return true;
+        notice("");updateSaved();return true;
       }catch(_){notice("入力内容を自動保存できません。必要な内容をコピーしておいてください。");return false;}
     }
     try{
@@ -98,6 +106,7 @@
       lastState=JSON.stringify(snapshot());
     }catch(_){notice("保存内容を復元できませんでした。");}
     restoring=false;
+    updateSaved();
     // Migrate an older draft only after the replacement is safely saved.
     if(lastRaw===null&&options.migrate&&options.hasLegacy?.())persist(true);
     // Input/change run after the page's own handlers; click also covers generated rows,
@@ -107,7 +116,7 @@
     document.addEventListener("click",()=>persist());
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persist();});
     global.addEventListener("pagehide",()=>persist());
-    global.addEventListener("storage",e=>{try{if(storage&&(e.key===key||e.key===null)&&storage.getItem(key)!==lastRaw)conflict();}catch(_){notice("保存内容を確認できません。");}});
+    global.addEventListener("storage",e=>{try{if(storage&&(e.key===key||e.key===null)&&storage.getItem(key)!==lastRaw){conflict();updateSaved();}}catch(_){notice("保存内容を確認できません。");}});
     function clearDraft(){
       if(blocked){notice("別のタブで保存内容が変更されています。再読み込みしてから消去してください。");return;}
       if(!global.confirm("入力内容と設定を初期状態に戻しますか？\n消去した内容は復元できません。"))return;
@@ -122,7 +131,7 @@
       }
       // Prevent click/pagehide and late asynchronous input from restoring the old draft.
       restoring=true;
-      lastRaw=null;lastState=null;
+      lastRaw=null;lastState=null;updateSaved();
       api.apply(initialFields);
       global.scrollTo(0,0);
       global.location.reload();
