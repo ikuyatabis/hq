@@ -51,7 +51,7 @@
       const panel=anchor.closest(".panel");
       if(panel)panel.style.paddingBottom="14px";
     }
-    const saved=document.createElement("span");saved.className="lab-draft-saved";saved.textContent="保存済みの入力内容があります";saved.style.cssText="font-size:.78rem;color:inherit;opacity:.8;min-width:0;max-width:100%;overflow-wrap:anywhere";saved.hidden=true;
+    const saved=document.createElement("span");saved.className="lab-draft-saved";saved.textContent="保存済みの入力内容があります";saved.style.cssText="font-size:.78rem;color:#B33A3A;opacity:1;min-width:0;max-width:100%;overflow-wrap:anywhere";saved.hidden=true;
     row.append(hint,status,saved,button);anchor.insertAdjacentElement("afterend",row);
     // Provide the same clear action before the first input card, even with no problem selected.
     const first=document.querySelector(["ito","buncan"].includes(options.id)?".sheet-wrap .controls":".sheet-wrap .panel");
