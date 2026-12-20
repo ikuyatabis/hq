@@ -39,6 +39,9 @@ const root=path.resolve(__dirname,"..");
     else await button.click();
   };
   const savedState=async(present)=>{
+    const layout=await page.locator(".lab-draft-hint").evaluate(e=>({basis:getComputedStyle(e).flexBasis,width:e.getBoundingClientRect().width,parent:e.parentElement.getBoundingClientRect().width}));
+    assert.equal(layout.basis,"100%");
+    assert(layout.width>=layout.parent-2,"Draft hint must occupy its own full-width row");
     const labels=page.locator(".lab-draft-saved");
     assert.equal(await labels.count(),2);
     for(let i=0;i<2;i++){assert.equal(await labels.nth(i).textContent(),"保存済みの入力内容があります");assert.equal(await labels.nth(i).isVisible(),present);}

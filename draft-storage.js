@@ -45,13 +45,13 @@
     const button=document.createElement("button");button.id="clearDraft";button.type="button";button.textContent="入力内容をクリアする";
     button.title="入力内容と設定を初期状態に戻し、このブラウザに保存した内容も消去します。";
     button.style.cssText="appearance:none;background:transparent;color:inherit;border:0;box-shadow:none;padding:8px 0;min-height:32px;min-width:0;width:auto;font-family:inherit;font-size:.78rem;font-weight:700;text-decoration:underline;cursor:pointer;line-height:inherit";
-    const hint=document.createElement("span");hint.className="lab-draft-hint";hint.textContent="入力内容はこのブラウザに自動保存されます。共用端末では利用後にクリアしてください。";hint.style.cssText="font-size:.78rem;color:inherit;opacity:.8;flex:1;min-width:0;overflow-wrap:anywhere";
+    const hint=document.createElement("span");hint.className="lab-draft-hint";hint.textContent="入力内容はこのブラウザに自動保存されます。共用端末では利用後にクリアしてください。";hint.style.cssText="font-size:.78rem;color:inherit;opacity:.8;flex:0 0 100%;min-width:0;overflow-wrap:anywhere";
     if(!["ito","buncan","mita"].includes(options.id)){
       button.style.padding="4px 0";
       const panel=anchor.closest(".panel");
       if(panel)panel.style.paddingBottom="14px";
     }
-    const saved=document.createElement("span");saved.className="lab-draft-saved";saved.textContent="保存済みの入力内容があります";saved.style.cssText="font-size:.78rem;color:inherit;opacity:.8;overflow-wrap:anywhere";saved.hidden=true;
+    const saved=document.createElement("span");saved.className="lab-draft-saved";saved.textContent="保存済みの入力内容があります";saved.style.cssText="font-size:.78rem;color:inherit;opacity:.8;min-width:0;max-width:100%;overflow-wrap:anywhere";saved.hidden=true;
     row.append(hint,status,saved,button);anchor.insertAdjacentElement("afterend",row);
     // Provide the same clear action before the first input card, even with no problem selected.
     const first=document.querySelector(["ito","buncan"].includes(options.id)?".sheet-wrap .controls":".sheet-wrap .panel");
