@@ -81,7 +81,7 @@
       let present=false;
       try{const raw=storage?.getItem(key);const state=raw?JSON.parse(raw):null;present=record(state)&&record(state.fields);}catch(_){}
       for(const el of [saved,topSaved])if(el)el.hidden=!present;
-      for(const el of [button,topButton])if(el){el.style.opacity=present?"1":".45";el.textContent=present?"クリアする":"入力内容をクリアする";}
+      for(const el of [button,topButton])if(el){el.style.opacity=present?"1":".45";el.textContent=present?"→クリアする":"入力内容をクリアする";}
     }
     function snapshot(){return {fields:api.capture(),extra:options.captureExtra?options.captureExtra():null};}
     function conflict(){blocked=true;notice("別のタブで保存内容が変更されました。この画面の変更は自動保存されません。必要な内容を控えてから再読み込みしてください。");}
