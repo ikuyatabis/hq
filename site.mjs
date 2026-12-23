@@ -211,6 +211,12 @@ function refreshDocumentOptions(){
   el('documentFooterPreview').textContent=keys.includes('m')?'':v.m;
   el('documentNumbering').disabled=el('documentPages').value==='none';
 }
+el('documentClear').addEventListener('click',()=>{
+  for(const id of ['documentHeading','documentName','documentDate','documentMessage']){
+    const input=el(id);input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  refreshDocumentOptions();
+});
 const today=new Date();
 el('documentDate').defaultValue=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
 el('documentDate').value=el('documentDate').defaultValue;
