@@ -210,6 +210,7 @@ function refreshDocumentOptions(){
   el('documentPreview').textContent=[line(first.value),line(second.value)].join('\n').replace(/\n$/,'');
   el('documentFooterPreview').textContent=el('documentFooterEnabled').checked?v.m:'';
   el('documentPagePreview').textContent=el('documentPages').value==='none'?'':'1 / 3';
+  for(const id of ['documentPages','documentNumbering'])el(id).closest('p').hidden=!el('documentEnabled').checked;
   el('documentPages').disabled=!el('documentEnabled').checked;
   el('documentNumbering').disabled=!el('documentEnabled').checked||el('documentPages').value==='none';
   const present=['documentHeading','documentName','documentMessage'].some(id=>el(id).value.trim()!=='')||el('documentDate').value!==el('documentDate').defaultValue;
