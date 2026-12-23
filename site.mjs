@@ -220,6 +220,18 @@ el('documentClear').addEventListener('click',()=>{
 const today=new Date();
 el('documentDate').defaultValue=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
 el('documentDate').value=el('documentDate').defaultValue;
+el('documentEnabled').addEventListener('change',event=>{
+  if(!event.isTrusted||!el('documentEnabled').checked)return;
+  const fields=['documentHeading','documentName','documentDate','documentMessage'].map(el);
+  if(fields.every(input=>!input.value.trim())){
+    for(const input of fields){
+      input.value=input.defaultValue;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  }
+  refreshDocumentOptions();
+});
 el('gradingForm').addEventListener('input',refreshDocumentOptions);
 el('gradingForm').addEventListener('change',refreshDocumentOptions);
 el('gradingForm').addEventListener('reset',()=>queueMicrotask(refreshDocumentOptions));
