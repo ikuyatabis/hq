@@ -214,8 +214,7 @@ function refreshDocumentOptions(){
   function previewPart(k){
     const input=previewFields[k],value=input.value.trim();
     const span=document.createElement('span');
-    span.textContent=k==='d'?value.replace(/-/g,'/'):(value||input.placeholder||'');
-    if(!value&&span.textContent){const style=getComputedStyle(input,'::placeholder');span.style.color=style.color;span.style.opacity=String(Number(style.opacity||1)*0.55);}
+    span.textContent=k==='d'?value.replace(/-/g,'/'):value;
     return span;
   }
   const preview=el('documentPreview');
