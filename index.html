@@ -273,7 +273,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
 #documentPreview{white-space:pre-wrap!important}
 </style>
   <script src="./draft-storage.js?v=9"></script>
-  <script type="module" src="./site.mjs?v=20261223-doc8"></script>
+  <script type="module" src="./site.mjs?v=20261223-doc9"></script>
 </head>
 <body>
   <div class="page">
@@ -429,13 +429,12 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
                 <div><label for="documentName">担当者情報</label><br><input style="width:100%;min-width:0" type="text" id="documentName" name="documentName" value="担当：柳田悠岐"></div>
                 <div><label for="documentDate">日付</label><br><input style="width:100%;min-width:0" type="date" id="documentDate" name="documentDate"></div>
               </div>
-              <p><label for="documentMessage">ひと言メッセージ</label><br><input type="text" style="width:100%" id="documentMessage" name="documentMessage" value="No rain, no rainbow."></p>
-              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:1em 0">
-                <div><label for="documentPosition">ひと言の位置</label><br><select style="width:100%;min-width:0" id="documentPosition" name="documentPosition"><option value="footer">フッター</option><option value="header">ヘッダー</option></select></div>
-                <div><label for="documentOrder">表示順</label><br><select style="width:100%;min-width:0" id="documentOrder" name="documentOrder"></select></div>
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:1em 0">
+                <div><label for="documentFirst">１段目の情報</label><br><select id="documentFirst" name="documentFirst"><option value="hn" selected>見出し→担当者</option><option value="nh">担当者→見出し</option><option value="h">見出しのみ</option><option value="n">担当者のみ</option><option value="d">日付のみ</option><option value="none">なし</option></select></div>
+                <div><label for="documentSecond">２段目の情報</label><br><select id="documentSecond" name="documentSecond"><option value="nd">担当者→日付</option><option value="dn">日付→担当者</option><option value="n">担当者のみ</option><option value="d" selected>日付のみ</option><option value="none">なし</option></select></div>
               </div>
-              <label><input type="checkbox" id="documentDateNewLine" name="documentDateNewLine" checked> 日付を入れる</label>
-              <div class="micro" style="overflow-wrap:anywhere"><div id="documentPreview" style="text-align:right;white-space:pre-line"></div><hr><div id="documentFooterPreview" style="text-align:center"></div></div>
+              <p><label><input type="checkbox" id="documentFooterEnabled" name="documentFooterEnabled" checked> フッターにひと言メッセージ</label><br><input type="text" style="width:100%" id="documentMessage" name="documentMessage" value="No rain, no rainbow."></p>
+              <div class="micro" style="overflow-wrap:anywhere;background:#e9edf0;padding:12px;border-radius:6px"><div style="background:#fff;color:#333;padding:12px"><div id="documentPreview" style="text-align:right;white-space:pre-wrap"></div><hr style="border:0;border-top:1px solid #888"><div style="text-align:center;padding:20px 0;color:#777">（添削結果本文）</div><hr style="border:0;border-top:1px solid #888"><div id="documentFooterPreview" style="text-align:center"></div></div></div>
             </div>
             <p><label for="documentPages">ページ番号</label><br><select id="documentPages" name="documentPages"><option value="multiple">複数答案の処理時のみ表示</option><option value="always">常に表示</option><option value="none">表示しない</option></select></p>
             <p><label for="documentNumbering">番号の振り方</label><br><select id="documentNumbering" name="documentNumbering"><option value="continuous">文書全体の通し番号</option><option value="individual">答案ごとに１ページから振り直す</option></select></p>
