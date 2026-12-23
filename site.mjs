@@ -210,7 +210,7 @@ function refreshDocumentOptions(){
     const input=previewFields[k],value=input.value.trim();
     const span=document.createElement('span');
     span.textContent=k==='d'?value.replace(/-/g,'/'):(value||input.placeholder||'');
-    if(!value&&span.textContent)span.style.color='#858585';
+    if(!value&&span.textContent){const style=getComputedStyle(input,'::placeholder');span.style.color=style.color;span.style.opacity=style.opacity;}
     return span;
   }
   const preview=el('documentPreview');
