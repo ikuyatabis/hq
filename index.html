@@ -421,8 +421,10 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
                 <div><label for="documentDate">日付</label><br><input style="width:100%;min-width:0" type="date" id="documentDate" name="documentDate"></div>
               </div>
               <p><label for="documentMessage">ひと言メッセージ</label><br><input type="text" style="width:100%" id="documentMessage" name="documentMessage" value="河合高校英語科"></p>
-              <p><label for="documentPosition">ひと言メッセージの表示位置</label><br><select id="documentPosition" name="documentPosition"><option value="footer">フッター</option><option value="header">ヘッダー</option></select></p>
-              <p><label for="documentOrder">ヘッダーの表示順</label><br><select id="documentOrder" name="documentOrder"></select></p>
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:1em 0">
+                <div><label for="documentPosition">表示位置</label><br><select style="width:100%;min-width:0" id="documentPosition" name="documentPosition"><option value="footer">フッター</option><option value="header">ヘッダー</option></select></div>
+                <div><label for="documentOrder">表示順</label><br><select style="width:100%;min-width:0" id="documentOrder" name="documentOrder"></select></div>
+              </div>
               <div class="micro" style="overflow-wrap:anywhere"><div id="documentPreview" style="text-align:right"></div><hr><div id="documentFooterPreview" style="text-align:center"></div></div>
             </div>
             <p><label for="documentPages">ページ番号</label><br><select id="documentPages" name="documentPages"><option value="multiple">複数答案の処理時のみ表示</option><option value="always">常に表示</option><option value="none">表示しない</option></select></p>
