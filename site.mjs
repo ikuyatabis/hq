@@ -1,4 +1,4 @@
-import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc7';
+import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc8';
 const el=id=>document.getElementById(id);
 const disableBrowserAssistance=node=>{
   for(const [name,value] of Object.entries({"spellcheck":"false","autocorrect":"off","autocomplete":"off","autocapitalize":"none","writingsuggestions":"false","data-gramm":"false","data-gramm_editor":"false","data-enable-grammarly":"false","data-lt-active":"false","data-ms-editor":"false"})) node.setAttribute(name,value);
@@ -199,7 +199,7 @@ function permutations(s){return s.length<2?[s]:[...s].flatMap(k=>permutations(s.
 function refreshDocumentOptions(){
   el('documentOptions').hidden=selected('outputMode')==='screen';
   el('documentDetails').hidden=!el('documentEnabled').checked;
-  const keys=(el('documentPosition').value==='header'?'hndm':'hnd').replace(el('documentDateNewLine').checked?'d':'','');
+  const keys=el('documentPosition').value==='header'?'hnm':'hn';
   const order=el('documentOrder'), previous=order.value;
   const desired=[...previous].filter(k=>keys.includes(k)).join('')+[...keys].filter(k=>!previous.includes(k)).join('');
   if(order.dataset.keys!==keys){
