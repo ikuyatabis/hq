@@ -226,7 +226,7 @@ function refreshDocumentOptions(){
   });
   const footer=el('documentFooterPreview');
   footer.replaceChildren();
-  if(footerOn&&el('documentFooterEnabled').checked)footer.append(previewPart('m'));
+  if(footerOn&&el('documentMessage').value.trim())footer.append(previewPart('m'));
   el('documentPagePreview').textContent=!footerOn||el('documentPages').value==='none'?'':'1 / 3';
   for(const id of ['documentPages','documentNumbering'])el(id).closest('p').hidden=!footerOn;
   el('documentPages').disabled=!footerOn;
@@ -268,7 +268,7 @@ function formData(){
   const contentPenalties=Object.fromEntries(Object.keys(contentPenaltyDefaults(el('kind').value)).map(key=>[key,el('contentPenalty'+key).value]));
   const feedbackChecks=Object.fromEntries(feedbackKeys(el('kind').value).map(key=>[key,el('feedback'+key).checked]));
   const feedbackConditions=[...el('feedbackConditionList').querySelectorAll('.feedback-condition-label')].map(input=>input.value.trim()).filter(Boolean);
-  return {feedbackChecks,feedbackConditions,contentPenalties,kind:el('kind').value,maxScore:el('maxScore').value,invalidAnswerPenalty:el('invalidAnswerPenalty').value,problemMode:selected('problemMode'),answerMode:selected('answerMode'),problemText:el('problemText').value,answerText:el('answerText').value,word:{mode:selected('wordMode'),approx:el('approxWords').value,low:el('lowWords').value,high:el('highWords').value},conditions,customNotes:el('customNotes').value,outputMode:selected('outputMode'),documentOptions:{enabled:el('documentEnabled').checked,footerSectionEnabled:el('documentFooterSectionEnabled').checked,heading:el('documentHeading').value,name:el('documentName').value,date:el('documentDate').value,message:el('documentMessage').value,first:el('documentFirst').value,second:el('documentSecond').value,footerEnabled:el('documentFooterEnabled').checked,pages:el('documentPages').value,numbering:el('documentNumbering').value}};
+  return {feedbackChecks,feedbackConditions,contentPenalties,kind:el('kind').value,maxScore:el('maxScore').value,invalidAnswerPenalty:el('invalidAnswerPenalty').value,problemMode:selected('problemMode'),answerMode:selected('answerMode'),problemText:el('problemText').value,answerText:el('answerText').value,word:{mode:selected('wordMode'),approx:el('approxWords').value,low:el('lowWords').value,high:el('highWords').value},conditions,customNotes:el('customNotes').value,outputMode:selected('outputMode'),documentOptions:{enabled:el('documentEnabled').checked,footerSectionEnabled:el('documentFooterSectionEnabled').checked,heading:el('documentHeading').value,name:el('documentName').value,date:el('documentDate').value,message:el('documentMessage').value,first:el('documentFirst').value,second:el('documentSecond').value,footerEnabled:!!el('documentMessage').value.trim(),pages:el('documentPages').value,numbering:el('documentNumbering').value}};
 }
 
 async function copyText(s){
