@@ -156,7 +156,6 @@ function documentOptions(fields){
   const o=fields.documentOptions;
   if(!o||fields.outputMode==='screen')return '';
   const values={h:String(o.heading??'').trim(),n:String(o.name??'').trim(),d:String(o.date??'').trim().replace(/-/g,'/'),m:String(o.message??'').trim()};
-  if(values.n)values.n='担当：'+values.n;
   const keys=o.position==='header'?'hndm':'hnd';
   const order=String(o.order??'');
   const valid=order.length===keys.length&&[...order].sort().join('')===[...keys].sort().join('');
