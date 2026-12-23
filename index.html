@@ -267,7 +267,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
 }
   #documentOptions{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:.94rem}
 #documentOptions label{font-size:.94rem;line-height:1.5}
-#documentDetails input[type=text],#documentDetails input[type=date],#documentOptions select{font-family:var(--font-sans);font-size:16px;line-height:1.5;min-height:42px;width:100%;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+#documentOptions input[type=text],#documentOptions input[type=date],#documentOptions select{font-family:var(--font-sans);font-size:16px;line-height:1.5;min-height:42px;width:100%;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}
 #documentDetails input[type=date]{appearance:none;-webkit-appearance:none;display:block}
 #documentDetails input[type=date]::-webkit-date-and-time-value{text-align:left}
 #documentPreview{white-space:pre-wrap!important}
@@ -424,9 +424,9 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
               <button type="button" id="documentClear" hidden style="display:none;appearance:none;background:transparent;color:inherit;border:0;box-shadow:none;padding:4px 0;min-height:32px;min-width:0;width:auto;font-family:inherit;font-size:.78rem;font-weight:400;text-decoration:underline;cursor:pointer;line-height:inherit">→クリアする</button>
             </div>
             <div id="documentDetails" hidden>
-              <p><label for="documentHeading">見出し</label><br><input type="text" style="width:100%" id="documentHeading" name="documentHeading"></p>
+              <p><label for="documentHeading">見出し</label><br><input type="text" style="width:100%" id="documentHeading" name="documentHeading" placeholder="国公立大対策／第１講添削結果"></p>
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:1em 0">
-                <div><label for="documentName">担当者情報</label><br><input style="width:100%;min-width:0" type="text" id="documentName" name="documentName"></div>
+                <div><label for="documentName">担当者情報</label><br><input style="width:100%;min-width:0" type="text" id="documentName" name="documentName" placeholder="担当：柳田悠岐"></div>
                 <div><label for="documentDate">日付</label><br><input style="width:100%;min-width:0" type="date" id="documentDate" name="documentDate"></div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:1em 0">
@@ -436,7 +436,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
             </div>
             <p><label><input type="checkbox" id="documentFooterSectionEnabled" name="documentFooterSectionEnabled" checked> フッター</label></p>
             <div id="documentFooterDetails">
-              <p><label for="documentMessage">ひと言メッセージ</label><br><input type="text" style="width:100%" id="documentMessage" name="documentMessage"></p>
+              <p><label for="documentMessage">ひと言メッセージ</label><br><input type="text" style="width:100%" id="documentMessage" name="documentMessage" placeholder="No rain, no rainbow."></p>
             <p><label for="documentPages">ページ番号</label><br><select id="documentPages" name="documentPages"><option value="multiple">複数答案の処理時のみ表示</option><option value="always">常に表示</option><option value="none">表示しない</option></select></p>
             <p><label for="documentNumbering">番号の振り方</label><br><select id="documentNumbering" name="documentNumbering"><option value="continuous">文書全体の通し番号</option><option value="individual">答案ごとに１ページから振り直す</option></select></p>
             </div>
