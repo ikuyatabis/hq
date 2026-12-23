@@ -210,6 +210,10 @@ function refreshDocumentOptions(){
   el('documentPreview').textContent=[...order.value].map(k=>v[k]).filter(Boolean).join('　');
   el('documentFooterPreview').textContent=keys.includes('m')?'':v.m;
   el('documentNumbering').disabled=el('documentPages').value==='none';
+  const present=['documentHeading','documentName','documentDate','documentMessage'].some(id=>el(id).value.trim()!=='');
+  const clear=el('documentClear');
+  clear.style.opacity=present?'1':'.45';
+  clear.textContent=present?'→クリアする':'入力内容をクリアする';
 }
 el('documentClear').addEventListener('click',()=>{
   for(const id of ['documentHeading','documentName','documentDate','documentMessage']){
