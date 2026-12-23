@@ -1,4 +1,4 @@
-import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc2';
+import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc6';
 const el=id=>document.getElementById(id);
 const disableBrowserAssistance=node=>{
   for(const [name,value] of Object.entries({"spellcheck":"false","autocorrect":"off","autocomplete":"off","autocapitalize":"none","writingsuggestions":"false","data-gramm":"false","data-gramm_editor":"false","data-enable-grammarly":"false","data-lt-active":"false","data-ms-editor":"false"})) node.setAttribute(name,value);
@@ -207,7 +207,7 @@ function refreshDocumentOptions(){
     order.dataset.keys=keys;order.value=desired||keys;
   }
   const v={h:el('documentHeading').value.trim(),n:el('documentName').value.trim(),d:el('documentDate').value.replace(/-/g,'/'),m:el('documentMessage').value.trim()};
-  el('documentPreview').textContent=[...order.value].map(k=>v[k]).filter(Boolean).join('　');
+  el('documentPreview').textContent=([...order.value].filter(k=>!el('documentDateNewLine').checked||k!=='d').map(k=>v[k]).filter(Boolean).join('　')+(el('documentDateNewLine').checked&&v.d?'\n'+v.d:'')).trim();
   el('documentFooterPreview').textContent=keys.includes('m')?'':v.m;
   el('documentNumbering').disabled=el('documentPages').value==='none';
   const present=['documentHeading','documentName','documentDate','documentMessage'].some(id=>el(id).value.trim()!=='');
@@ -246,7 +246,7 @@ function formData(){
   const contentPenalties=Object.fromEntries(Object.keys(contentPenaltyDefaults(el('kind').value)).map(key=>[key,el('contentPenalty'+key).value]));
   const feedbackChecks=Object.fromEntries(feedbackKeys(el('kind').value).map(key=>[key,el('feedback'+key).checked]));
   const feedbackConditions=[...el('feedbackConditionList').querySelectorAll('.feedback-condition-label')].map(input=>input.value.trim()).filter(Boolean);
-  return {feedbackChecks,feedbackConditions,contentPenalties,kind:el('kind').value,maxScore:el('maxScore').value,invalidAnswerPenalty:el('invalidAnswerPenalty').value,problemMode:selected('problemMode'),answerMode:selected('answerMode'),problemText:el('problemText').value,answerText:el('answerText').value,word:{mode:selected('wordMode'),approx:el('approxWords').value,low:el('lowWords').value,high:el('highWords').value},conditions,customNotes:el('customNotes').value,outputMode:selected('outputMode'),documentOptions:{enabled:el('documentEnabled').checked,heading:el('documentHeading').value,name:el('documentName').value,date:el('documentDate').value,message:el('documentMessage').value,position:el('documentPosition').value,order:el('documentOrder').value,pages:el('documentPages').value,numbering:el('documentNumbering').value}};
+  return {feedbackChecks,feedbackConditions,contentPenalties,kind:el('kind').value,maxScore:el('maxScore').value,invalidAnswerPenalty:el('invalidAnswerPenalty').value,problemMode:selected('problemMode'),answerMode:selected('answerMode'),problemText:el('problemText').value,answerText:el('answerText').value,word:{mode:selected('wordMode'),approx:el('approxWords').value,low:el('lowWords').value,high:el('highWords').value},conditions,customNotes:el('customNotes').value,outputMode:selected('outputMode'),documentOptions:{enabled:el('documentEnabled').checked,heading:el('documentHeading').value,name:el('documentName').value,date:el('documentDate').value,dateNewLine:el('documentDateNewLine').checked,message:el('documentMessage').value,position:el('documentPosition').value,order:el('documentOrder').value,pages:el('documentPages').value,numbering:el('documentNumbering').value}};
 }
 
 async function copyText(s){
