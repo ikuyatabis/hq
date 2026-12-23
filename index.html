@@ -413,9 +413,11 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
             <label class="output-choice"><input name="outputMode" type="radio" value="screen"> <span><strong>画面表示のみ</strong><small>ファイル生成なし</small></span></label>
           </fieldset>
           <div id="documentOptions" style="margin-top:1rem">
-            <label><input type="checkbox" id="documentEnabled" name="documentEnabled"> ヘッダー・ひと言メッセージを表示する</label>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <label><input type="checkbox" id="documentEnabled" name="documentEnabled"> ヘッダー・ひと言メッセージを入力する</label>
+              <button type="button" id="documentClear" style="font-size:12px;padding:0;border:0;background:none;color:var(--teal);font-weight:400;cursor:pointer">→すべてクリアする</button>
+            </div>
             <div id="documentDetails" hidden>
-              <div style="text-align:right"><button type="button" id="documentClear" style="font-size:12px;padding:2px 8px">クリア</button></div>
               <p><label for="documentHeading">見出し</label><br><input type="text" style="width:100%" id="documentHeading" name="documentHeading" value="九大対策英語／第１講添削結果"></p>
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:1em 0">
                 <div><label for="documentName">担当者名</label><br><input style="width:100%;min-width:0" type="text" id="documentName" name="documentName" value="担当：柳田悠岐"></div>
