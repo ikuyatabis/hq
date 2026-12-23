@@ -267,7 +267,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
 }
   </style>
   <script src="./draft-storage.js?v=9"></script>
-  <script type="module" src="./site.mjs?v=20261209-draft1"></script>
+  <script type="module" src="./site.mjs?v=20261223-doc1"></script>
 </head>
 <body>
   <div class="page">
@@ -412,6 +412,20 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
             <label class="output-choice"><input name="outputMode" type="radio" value="both"> <span><strong>Word＋PDF</strong><small>同じ内容の２ファイル</small></span></label>
             <label class="output-choice"><input name="outputMode" type="radio" value="screen"> <span><strong>画面表示のみ</strong><small>ファイル生成なし</small></span></label>
           </fieldset>
+          <div id="documentOptions" style="margin-top:1rem">
+            <label><input type="checkbox" id="documentEnabled" name="documentEnabled"> ヘッダー・ひと言メッセージを表示する</label>
+            <div id="documentDetails" hidden>
+              <p><label for="documentHeading">見出し</label><br><input type="text" id="documentHeading" name="documentHeading" value="九大英語第９講添削結果"></p>
+              <p><label for="documentName">担当者名</label><br><input type="text" id="documentName" name="documentName" value="柳田悠岐"></p>
+              <p><label for="documentDate">日付</label><br><input type="date" id="documentDate" name="documentDate"></p>
+              <p><label for="documentMessage">ひと言メッセージ</label><br><input type="text" id="documentMessage" name="documentMessage" value="河合高校英語科"></p>
+              <p><label for="documentPosition">ひと言メッセージの表示位置</label><br><select id="documentPosition" name="documentPosition"><option value="footer">フッター</option><option value="header">ヘッダー</option></select></p>
+              <p><label for="documentOrder">ヘッダーの表示順</label><br><select id="documentOrder" name="documentOrder"></select></p>
+              <div class="micro" style="overflow-wrap:anywhere"><div id="documentPreview" style="text-align:right"></div><hr><div id="documentFooterPreview" style="text-align:center"></div></div>
+            </div>
+            <p><label for="documentPages">ページ番号</label><br><select id="documentPages" name="documentPages"><option value="multiple">複数答案の処理時のみ表示</option><option value="always">常に表示</option><option value="none">表示しない</option></select></p>
+            <p><label for="documentNumbering">番号の振り方</label><br><select id="documentNumbering" name="documentNumbering"><option value="continuous">文書全体の通し番号</option><option value="individual">答案ごとに１ページから振り直す</option></select></p>
+          </div>
         </section>
 
         <section class="panel action-panel" aria-label="ChatGPTを開く">
