@@ -1,4 +1,4 @@
-import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc12';
+import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc17';
 const el=id=>document.getElementById(id);
 const disableBrowserAssistance=node=>{
   for(const [name,value] of Object.entries({"spellcheck":"false","autocorrect":"off","autocomplete":"off","autocapitalize":"none","writingsuggestions":"false","data-gramm":"false","data-gramm_editor":"false","data-enable-grammarly":"false","data-lt-active":"false","data-ms-editor":"false"})) node.setAttribute(name,value);
@@ -199,6 +199,11 @@ const docChoices=[['hn','nh','h','n','d','none'],['nd','dn','n','d','none']];
 function refreshDocumentOptions(){
   el('documentOptions').hidden=selected('outputMode')==='screen';
   el('documentDetails').hidden=!el('documentEnabled').checked;
+  const headerOn=el('documentEnabled').checked,footerOn=el('documentFooterSectionEnabled').checked;
+  el('documentFooterDetails').hidden=!footerOn;
+  el('documentSample').hidden=!headerOn&&!footerOn;
+  el('documentHeaderRule').hidden=!headerOn;
+  el('documentFooterRule').hidden=!footerOn;
   const first=el('documentFirst'),second=el('documentSecond');
   const conflict=(a,b)=>a!=='none'&&b!=='none'&&[...a].some(k=>b.includes(k));
   if(conflict(first.value,second.value))second.value='none';
@@ -216,17 +221,17 @@ function refreshDocumentOptions(){
   const preview=el('documentPreview');
   preview.replaceChildren();
   const lines=[first.value,second.value].map(s=>s==='none'?[]:[...s].map(previewPart).filter(span=>span.textContent));
-  lines.forEach((parts,i)=>{
+  if(headerOn)lines.forEach((parts,i)=>{
     if(i&&parts.length)preview.append('\n');
     parts.forEach((part,j)=>{if(j)preview.append('　');preview.append(part);});
   });
   const footer=el('documentFooterPreview');
   footer.replaceChildren();
-  if(el('documentFooterEnabled').checked)footer.append(previewPart('m'));
-  el('documentPagePreview').textContent=el('documentPages').value==='none'?'':'1 / 3';
-  for(const id of ['documentPages','documentNumbering'])el(id).closest('p').hidden=!el('documentEnabled').checked;
-  el('documentPages').disabled=!el('documentEnabled').checked;
-  el('documentNumbering').disabled=!el('documentEnabled').checked||el('documentPages').value==='none';
+  if(footerOn&&el('documentFooterEnabled').checked)footer.append(previewPart('m'));
+  el('documentPagePreview').textContent=!footerOn||el('documentPages').value==='none'?'':'1 / 3';
+  for(const id of ['documentPages','documentNumbering'])el(id).closest('p').hidden=!footerOn;
+  el('documentPages').disabled=!footerOn;
+  el('documentNumbering').disabled=!footerOn||el('documentPages').value==='none';
   const present=['documentHeading','documentName','documentMessage'].some(id=>el(id).value.trim()!=='')||el('documentDate').value!==el('documentDate').defaultValue;
   const clear=el('documentClear');
   clear.hidden=!present;
@@ -264,7 +269,7 @@ function formData(){
   const contentPenalties=Object.fromEntries(Object.keys(contentPenaltyDefaults(el('kind').value)).map(key=>[key,el('contentPenalty'+key).value]));
   const feedbackChecks=Object.fromEntries(feedbackKeys(el('kind').value).map(key=>[key,el('feedback'+key).checked]));
   const feedbackConditions=[...el('feedbackConditionList').querySelectorAll('.feedback-condition-label')].map(input=>input.value.trim()).filter(Boolean);
-  return {feedbackChecks,feedbackConditions,contentPenalties,kind:el('kind').value,maxScore:el('maxScore').value,invalidAnswerPenalty:el('invalidAnswerPenalty').value,problemMode:selected('problemMode'),answerMode:selected('answerMode'),problemText:el('problemText').value,answerText:el('answerText').value,word:{mode:selected('wordMode'),approx:el('approxWords').value,low:el('lowWords').value,high:el('highWords').value},conditions,customNotes:el('customNotes').value,outputMode:selected('outputMode'),documentOptions:{enabled:el('documentEnabled').checked,heading:el('documentHeading').value,name:el('documentName').value,date:el('documentDate').value,message:el('documentMessage').value,first:el('documentFirst').value,second:el('documentSecond').value,footerEnabled:el('documentFooterEnabled').checked,pages:el('documentPages').value,numbering:el('documentNumbering').value}};
+  return {feedbackChecks,feedbackConditions,contentPenalties,kind:el('kind').value,maxScore:el('maxScore').value,invalidAnswerPenalty:el('invalidAnswerPenalty').value,problemMode:selected('problemMode'),answerMode:selected('answerMode'),problemText:el('problemText').value,answerText:el('answerText').value,word:{mode:selected('wordMode'),approx:el('approxWords').value,low:el('lowWords').value,high:el('highWords').value},conditions,customNotes:el('customNotes').value,outputMode:selected('outputMode'),documentOptions:{enabled:el('documentEnabled').checked,footerSectionEnabled:el('documentFooterSectionEnabled').checked,heading:el('documentHeading').value,name:el('documentName').value,date:el('documentDate').value,message:el('documentMessage').value,first:el('documentFirst').value,second:el('documentSecond').value,footerEnabled:el('documentFooterEnabled').checked,pages:el('documentPages').value,numbering:el('documentNumbering').value}};
 }
 
 async function copyText(s){
