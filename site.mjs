@@ -211,9 +211,10 @@ function refreshDocumentOptions(){
   el('documentFooterPreview').textContent=el('documentFooterEnabled').checked?v.m:'';
   el('documentPagePreview').textContent=el('documentPages').value==='none'?'':'1 / 3';
   el('documentNumbering').disabled=el('documentPages').value==='none';
-  const present=['documentHeading','documentName','documentDate','documentMessage'].some(id=>el(id).value.trim()!=='');
+  const present=['documentHeading','documentName','documentMessage'].some(id=>el(id).value.trim()!=='')||el('documentDate').value!==el('documentDate').defaultValue;
   const clear=el('documentClear');
-  clear.style.opacity=present?'1':'.45';
+  clear.hidden=!present;
+  clear.style.display=present?'':'none';
   clear.textContent=present?'→クリアする':'入力内容をクリアする';
 }
 el('documentClear').addEventListener('click',()=>{
