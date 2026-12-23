@@ -1,4 +1,4 @@
-import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc1';
+import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc2';
 const el=id=>document.getElementById(id);
 const disableBrowserAssistance=node=>{
   for(const [name,value] of Object.entries({"spellcheck":"false","autocorrect":"off","autocomplete":"off","autocapitalize":"none","writingsuggestions":"false","data-gramm":"false","data-gramm_editor":"false","data-enable-grammarly":"false","data-lt-active":"false","data-ms-editor":"false"})) node.setAttribute(name,value);
@@ -207,7 +207,6 @@ function refreshDocumentOptions(){
     order.dataset.keys=keys;order.value=desired||keys;
   }
   const v={h:el('documentHeading').value.trim(),n:el('documentName').value.trim(),d:el('documentDate').value.replace(/-/g,'/'),m:el('documentMessage').value.trim()};
-  if(v.n)v.n='担当：'+v.n;
   el('documentPreview').textContent=[...order.value].map(k=>v[k]).filter(Boolean).join('　');
   el('documentFooterPreview').textContent=keys.includes('m')?'':v.m;
   el('documentNumbering').disabled=el('documentPages').value==='none';
