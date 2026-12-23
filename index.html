@@ -267,6 +267,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
 }
   #documentOptions{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:.94rem}
 #documentOptions label{font-size:.94rem;line-height:1.5}
+#documentFooterSectionEnabled:checked + .footer-option-description{display:none}
 #documentOptions input[type=text],#documentOptions input[type=date],#documentOptions select{font-family:var(--font-sans);font-size:16px;line-height:1.5;min-height:42px;width:100%;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}
 #documentDetails input[type=date]{appearance:none;-webkit-appearance:none;display:block}
 #documentDetails input[type=date]::-webkit-date-and-time-value{text-align:left}
@@ -435,7 +436,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
                 <div><label for="documentSecond">２段目の情報</label><br><select id="documentSecond" name="documentSecond"><option value="nd">担当者→日付</option><option value="dn">日付→担当者</option><option value="n">担当者のみ</option><option value="d" selected>日付のみ</option><option value="none">なし</option></select></div>
               </div>
             </div>
-            <p><label><input type="checkbox" id="documentFooterSectionEnabled" name="documentFooterSectionEnabled"> フッター（ひと言メッセージ／ページ番号）</label></p>
+            <p><label><input type="checkbox" id="documentFooterSectionEnabled" name="documentFooterSectionEnabled"> フッター<span class="footer-option-description">（ひと言メッセージ／ページ番号）</span></label></p>
             <div id="documentFooterDetails">
               <p><label for="documentMessage">ひと言メッセージ</label><br><input type="text" style="width:100%" id="documentMessage" name="documentMessage" placeholder="No rain, no rainbow."></p>
             <p><label for="documentPages">ページ番号</label><br><select id="documentPages" name="documentPages"><option value="multiple">複数答案の処理時のみ表示</option><option value="always">常に表示</option><option value="none">表示しない</option></select></p>
