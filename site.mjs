@@ -1,4 +1,4 @@
-import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc10';
+import {CLINIC_SNAPSHOT_URL,parseClinicSnapshot,countWords,buildPrompt,conditionPresets,distributedDeductions,contentPenaltyDefaults,feedbackKeys} from './grading-core.mjs?v=20261223-doc12';
 const el=id=>document.getElementById(id);
 const disableBrowserAssistance=node=>{
   for(const [name,value] of Object.entries({"spellcheck":"false","autocorrect":"off","autocomplete":"off","autocapitalize":"none","writingsuggestions":"false","data-gramm":"false","data-gramm_editor":"false","data-enable-grammarly":"false","data-lt-active":"false","data-ms-editor":"false"})) node.setAttribute(name,value);
@@ -210,7 +210,8 @@ function refreshDocumentOptions(){
   el('documentPreview').textContent=[line(first.value),line(second.value)].join('\n').replace(/\n$/,'');
   el('documentFooterPreview').textContent=el('documentFooterEnabled').checked?v.m:'';
   el('documentPagePreview').textContent=el('documentPages').value==='none'?'':'1 / 3';
-  el('documentNumbering').disabled=el('documentPages').value==='none';
+  el('documentPages').disabled=!el('documentEnabled').checked;
+  el('documentNumbering').disabled=!el('documentEnabled').checked||el('documentPages').value==='none';
   const present=['documentHeading','documentName','documentMessage'].some(id=>el(id).value.trim()!=='')||el('documentDate').value!==el('documentDate').defaultValue;
   const clear=el('documentClear');
   clear.hidden=!present;
