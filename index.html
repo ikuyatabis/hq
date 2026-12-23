@@ -267,7 +267,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
 }
   #documentOptions{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:.94rem}
 #documentOptions label{font-size:.94rem;line-height:1.5}
-#documentFooterSectionEnabled:checked + .footer-option-description{display:none}
+#documentEnabled:checked + .header-option-description,#documentFooterSectionEnabled:checked + .footer-option-description{display:none}
 #documentOptions input[type=text],#documentOptions input[type=date],#documentOptions select{font-family:var(--font-sans);font-size:16px;line-height:1.5;min-height:42px;width:100%;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}
 #documentDetails input[type=date]{appearance:none;-webkit-appearance:none;display:block}
 #documentDetails input[type=date]::-webkit-date-and-time-value{text-align:left}
@@ -422,7 +422,7 @@ select:focus{outline:2px solid var(--teal);outline-offset:1px}
           <div id="documentOptions" style="margin-top:1rem">
             <div id="documentSample" class="micro" style="overflow-wrap:anywhere;background:#e9edf0;padding:12px;margin-bottom:12px;color:#333"><div><div id="documentPreview" style="text-align:right;white-space:pre-wrap"></div><hr id="documentHeaderRule" style="border:0;border-top:1px solid #888"><div style="text-align:center;padding:0;color:#777">（添削結果本文）</div><hr id="documentFooterRule" style="border:0;border-top:1px solid #888"><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);align-items:center;gap:4px"><span></span><div id="documentFooterPreview" style="text-align:center"></div><div id="documentPagePreview" style="text-align:right;white-space:nowrap"></div></div></div></div>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <label><input type="checkbox" id="documentEnabled" name="documentEnabled" checked> ヘッダー</label>
+              <label><input type="checkbox" id="documentEnabled" name="documentEnabled" checked> ヘッダー<span class="header-option-description">（見出し／担当者情報／日付）</span></label>
               <button type="button" id="documentClear" hidden style="display:none;appearance:none;background:transparent;color:inherit;border:0;box-shadow:none;padding:4px 0;min-height:32px;min-width:0;width:auto;font-family:inherit;font-size:.78rem;font-weight:400;text-decoration:underline;cursor:pointer;line-height:inherit">→クリアする</button>
             </div>
             <div id="documentDetails" hidden>
