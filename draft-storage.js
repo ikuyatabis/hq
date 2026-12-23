@@ -84,6 +84,7 @@
       for(const el of [button,topButton])if(el){el.style.opacity=present?"1":".45";el.textContent=present?"→クリアする":"入力内容をクリアする";}
     }
     function snapshot(){return {fields:api.capture(),extra:options.captureExtra?options.captureExtra():null};}
+    const initialState=JSON.stringify(snapshot());
     function conflict(){blocked=true;notice("別のタブで保存内容が変更されました。この画面の変更は自動保存されません。必要な内容を控えてから再読み込みしてください。");}
     function persist(force=false){
       if(restoring||blocked||!storage)return false;
@@ -91,7 +92,8 @@
         const next=JSON.stringify(snapshot());
         if(!force&&next===lastState)return true;
         if(storage.getItem(key)!==lastRaw){conflict();return false;}
-        storage.setItem(key,next);lastRaw=next;lastState=next;
+        if(next===initialState){storage.removeItem(key);lastRaw=null;}else{storage.setItem(key,next);lastRaw=next;}
+        lastState=next;
         if(options.afterSave)options.afterSave();
         notice("");updateSaved();return true;
       }catch(_){notice("入力内容を自動保存できません。必要な内容をコピーしておいてください。");return false;}
@@ -108,7 +110,8 @@
     restoring=false;
     updateSaved();
     // Migrate an older draft only after the replacement is safely saved.
-    if(lastRaw===null&&options.migrate&&options.hasLegacy?.())persist(true);
+    if(lastRaw!==null&&lastState===initialState)persist(true);
+    else if(lastRaw===null&&options.migrate&&options.hasLegacy?.())persist(true);
     // Input/change run after the page's own handlers; click also covers generated rows,
     // mode switches, zero-score shortcuts and confirmed problem changes.
     document.addEventListener("input",()=>persist());
