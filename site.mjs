@@ -205,10 +205,24 @@ function refreshDocumentOptions(){
   for(const [select,other,choices] of [[first,second,docChoices[0]],[second,first,docChoices[1]]]){
     for(const option of select.options){option.disabled=option.hidden=conflict(option.value,other.value);}
   }
-  const v={h:el('documentHeading').value.trim(),n:el('documentName').value.trim(),d:el('documentDate').value.replace(/-/g,'/'),m:el('documentMessage').value.trim()};
-  const line=s=>s==='none'?'':[...s].map(k=>v[k]).filter(Boolean).join('　');
-  el('documentPreview').textContent=[line(first.value),line(second.value)].join('\n').replace(/\n$/,'');
-  el('documentFooterPreview').textContent=el('documentFooterEnabled').checked?v.m:'';
+  const previewFields={h:el('documentHeading'),n:el('documentName'),d:el('documentDate'),m:el('documentMessage')};
+  function previewPart(k){
+    const input=previewFields[k],value=input.value.trim();
+    const span=document.createElement('span');
+    span.textContent=k==='d'?value.replace(/-/g,'/'):(value||input.placeholder||'');
+    if(!value&&span.textContent)span.style.color='#858585';
+    return span;
+  }
+  const preview=el('documentPreview');
+  preview.replaceChildren();
+  const lines=[first.value,second.value].map(s=>s==='none'?[]:[...s].map(previewPart).filter(span=>span.textContent));
+  lines.forEach((parts,i)=>{
+    if(i&&parts.length)preview.append('\n');
+    parts.forEach((part,j)=>{if(j)preview.append('　');preview.append(part);});
+  });
+  const footer=el('documentFooterPreview');
+  footer.replaceChildren();
+  if(el('documentFooterEnabled').checked)footer.append(previewPart('m'));
   el('documentPagePreview').textContent=el('documentPages').value==='none'?'':'1 / 3';
   for(const id of ['documentPages','documentNumbering'])el(id).closest('p').hidden=!el('documentEnabled').checked;
   el('documentPages').disabled=!el('documentEnabled').checked;
