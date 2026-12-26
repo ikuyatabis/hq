@@ -28,6 +28,13 @@ for(const outputMode of ['word','both','screen']){
     assert(p.includes('得点：〈今回の得点〉／50点'));
     assert(p.includes('空行１行の後に「１．採点結果・減点内訳」'));
     assert(p.includes('採点を保留する場合は得点を表示しない'));
+    const local=JSON.parse(fs.readFileSync(new URL('../clinic-rules.json',import.meta.url),'utf8')).clinic;
+    const localPrompt=buildPrompt({...fields,outputMode},local);
+    for(const prompt of [p,localPrompt]){
+      for(const item of ['【ファイル名・文字化け防止：共通規定】','_YYYYMMDD_HHMM','日本時間（JST）','日本語・全角文字・空白・%をファイル名に含めない','拡張子のみを変える']){
+        assert.equal(prompt.includes(item),outputMode!=='screen',item);
+      }
+    }
     if(outputMode==='screen'){
       assert(!p.includes('【ファイル出力：Word経由でPDF生成】'));
       assert(p.includes('Word・PDFファイルは作成しない'));
