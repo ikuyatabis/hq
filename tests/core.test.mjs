@@ -24,7 +24,7 @@ function missingConditionUI(kind='opinion',maxScore='40'){
       replaceChildren(){this.children=[];}
     };
   }
-  const nodes=Object.fromEntries(['kind','maxScore','invalidAnswerPenalty','conditionList','addCondition','conditionExamplesDialog','zeroScore','scoredConditions','unscoredConditions','problemFileDataLabel','answerFileDataLabel','wordModeHint','conditionsHeading','rubricHeading','taskKindNote','contentPenaltyBField','contentPenaltyDField','contentPenaltyB','contentPenaltyC','contentPenaltyD','feedbackBField','feedbackDField','feedbackB','feedbackC','feedbackD','feedbackinvalid','feedbackConditionList','problemText','answerText','approxWords','lowWords','highWords','customNotes','conditionExamplesIntro','conditionExamplesScore','conditionExamplesList','exampleConditions','exampleFeedbackConditions','closeConditionExamples'].map(id=>[id,node()]));
+  const nodes=Object.fromEntries(['kind','maxScore','invalidAnswerPenalty','conditionList','addCondition','conditionExamplesDialog','zeroScore','scoredConditions','unscoredConditions','problemFileDataLabel','answerFileDataLabel','wordModeHint','conditionsHeading','rubricHeading','taskKindNote','contentPenaltyBField','contentPenaltyDField','contentPenaltyB','contentPenaltyC','contentPenaltyD','feedbackBField','feedbackDField','feedbackB','feedbackC','feedbackD','feedbackinvalid','feedbackConditionList','problemText','answerText','approxWords','lowWords','highWords','customNotes','conditionExamplesIntro','conditionExamplesScore','conditionExamplesList','exampleConditions','exampleFeedbackConditions','closeConditionExamples','documentEnabled','documentFooterSectionEnabled','documentHeading','documentName','documentDate','documentMessage','documentFirst','documentSecond','documentPages','documentNumbering'].map(id=>[id,node()]));
   nodes.kind.value=kind;nodes.maxScore.value=maxScore;
   nodes.conditionExamplesDialog.showModal=function(){this.open=true;};
   nodes.conditionExamplesDialog.close=function(){this.open=false;};
@@ -33,7 +33,8 @@ function missingConditionUI(kind='opinion',maxScore='40'){
   const fullwidthDigits=value=>String(value).replace(/[0-9]/g,d=>'０１２３４５６７８９'[Number(d)]);
   const api=new Function('el','document','distributedDeductions','contentPenaltyDefaults','feedbackKeys','conditionPresets','fullwidthDigits','selected','Event',
     slice('function validMaxScore(', 'function renumberFeedbackConditions(')+
-    slice('function renderConditionExamples(', 'async function copyText(')+
+    slice('function renderConditionExamples(', 'const docKeys=')+
+    slice('function formData(', 'async function copyText(')+
     ';return {conditionRows,formData};'
   )(id=>{assert(id in nodes,id);return nodes[id];},{createElement:node},distributedDeductions,contentPenaltyDefaults,feedbackKeys,conditionPresets,fullwidthDigits,()=>'',class{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles;}});
   const rows=()=>api.conditionRows();
